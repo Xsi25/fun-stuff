@@ -52,10 +52,24 @@
   }
   .footer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .hint {
-    margin: 0; font-size: clamp(.7rem, 1.5vw, .82rem); color: #c9d6f5; opacity: .82;
-    text-align: center; text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+    margin: 0; padding: .6em 1.2em; text-align: center; pointer-events: none;
+    background: rgba(14, 24, 54, .62); border: 1px solid rgba(255, 215, 106, .38);
+    border-radius: 18px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 18px rgba(255, 200, 90, .12);
+    animation: hint-glow 2.8s ease-in-out infinite;
   }
-  @media (max-width: 520px) { .hint { display: none; } }
+  .hint .hint-main {
+    margin: 0; font-size: clamp(.82rem, 1.7vw, 1rem); font-weight: 700; color: #ffe7a8;
+    letter-spacing: .02em; text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+  }
+  .hint .hint-sub {
+    margin: .28em 0 0; font-size: clamp(.64rem, 1.3vw, .76rem); color: #c9d6f5; opacity: .85;
+    letter-spacing: .04em; text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+  }
+  @keyframes hint-glow {
+    0%, 100% { border-color: rgba(255, 215, 106, .38); box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 18px rgba(255, 200, 90, .10); }
+    50% { border-color: rgba(255, 215, 106, .85); box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 28px rgba(255, 200, 90, .35); }
+  }
 </style>
 </head>
 <body>
@@ -70,7 +84,10 @@
     <p class="from">From Hao and Maggie</p>
   </header>
   <div class="footer">
-    <p class="hint">Drag to spin &middot; Click the globe to shake &middot; Click the star, baubles &amp; gifts</p>
+    <div class="hint">
+      <p class="hint-main">&#10024; Click the star, the baubles &amp; the gifts!</p>
+      <p class="hint-sub">Drag to spin &middot; Click the globe to shake the snow</p>
+    </div>
   </div>
 </div>
 
@@ -780,8 +797,13 @@ function getAudio() {
     if (!AC) return null;
     audioCtx = new AC();
     initMusicGraph();
+    // The music starts as soon as the browser lets the context run
+    // (immediately if autoplay is allowed, otherwise on the first gesture).
+    audioCtx.onstatechange = () => { if (audioCtx.state === 'running') syncMusic(); };
   }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (audioCtx.state === 'suspended') {
+    try { audioCtx.resume().catch(() => {}); } catch { /* ignore */ }
+  }
   syncMusic();
   return audioCtx;
 }
@@ -969,7 +991,7 @@ function stopMusic() {
 }
 
 function syncMusic() {
-  if (!audioCtx) return;
+  if (!audioCtx || audioCtx.state !== 'running') return; // waits for onstatechange otherwise
   if (musicOn && !musicStarted) startMusic();
   else if (!musicOn && musicStarted) stopMusic();
 }
@@ -1231,6 +1253,25 @@ function animate() {
 }
 
 animate();
+
+/* ---------- audio autostart ---------- */
+// Try to start the music right away. If the browser's autoplay policy blocks it,
+// the context stays suspended and the first gesture anywhere on the page resumes it.
+(function autostartAudio() {
+  const ctx = getAudio();
+  if (!ctx || ctx.state === 'running') return;
+  const unlock = () => {
+    const c = getAudio();
+    if (c && c.state === 'running') {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+      window.removeEventListener('touchstart', unlock, true);
+    }
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+})();
 </script>
 </body>
 </html>

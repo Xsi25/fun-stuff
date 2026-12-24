@@ -28,7 +28,7 @@ A quiet, looping music-box arrangement of *Jingle Bells* (16 bars, ~38 s per loo
 sine "tine" melody, soft bass and chords, and very quiet sleigh bells, all synthesised with Web Audio and sent
 through a short echo. No audio files.
 
-- Browsers block audio until the first interaction, so the music starts on your **first click / tap / drag** on the card (there are no buttons — both music and jingles are always on).
+- The card tries to start the music **immediately on load**. If the browser's autoplay policy blocks that (the usual case), the music starts on your **first click / tap / key press anywhere on the page** (there are no buttons — both music and jingles are always on).
 - Loops are scheduled ahead of time, so the repeat is seamless; the scheduler also recovers if the tab was hidden.
 - To change the tune, edit `MELODY` / `BARS` / `CHORDS` and `BEAT` in the audio section of the file.
 
