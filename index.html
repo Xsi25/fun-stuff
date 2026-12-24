@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Merry Christmas — A Little Snow Globe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #060a18; color: #fff;
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app, #app canvas { position: fixed; inset: 0; display: block; }
+  #app canvas { touch-action: none; cursor: grab; }
+  #app canvas:active { cursor: grabbing; }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(2, 4, 14, .6) 100%);
+  }
+  .overlay {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: clamp(12px, 2.6vh, 30px) 16px clamp(12px, 2.4vh, 26px);
+  }
+  .greeting { text-align: center; }
+  .greeting h1 {
+    margin: 0; line-height: 1.05; font-weight: 400;
+    font-family: 'Great Vibes', 'Segoe Script', cursive;
+    font-size: clamp(2.3rem, min(7.4vw, 11.5vh), 5.4rem);
+    background: linear-gradient(180deg, #fffbe8 0%, #ffd76a 48%, #f0a53b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 20px rgba(255, 190, 80, .45)) drop-shadow(0 2px 2px rgba(0, 0, 0, .5));
+  }
+  .greeting .sub {
+    margin: .35em 0 0; font-size: clamp(.66rem, 1.5vw, .9rem);
+    letter-spacing: .26em; text-transform: uppercase; color: #cfdcff; opacity: .85;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+  }
+  .dear {
+    margin: .5em 0 0; font-size: clamp(.9rem, 1.7vw, 1.08rem); color: #e8eeff;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+  }
+  .dear #dearName { color: #ffe7a8; font-weight: 700; }
+  .from {
+    margin: .1em 0 0; font-family: 'Great Vibes', 'Segoe Script', cursive;
+    font-size: clamp(1.25rem, 2.6vw, 1.8rem); line-height: 1.15; color: #ffe2a0;
+    text-shadow: 0 0 14px rgba(255, 190, 80, .35), 0 1px 6px rgba(0, 0, 0, .7);
+  }
+  .footer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .hint {
+    margin: 0; font-size: clamp(.7rem, 1.5vw, .82rem); color: #c9d6f5; opacity: .82;
+    text-align: center; text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+  }
+  @media (max-width: 520px) { .hint { display: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="vignette"></div>
+
+<div class="overlay">
+  <header class="greeting">
+    <h1>Merry Christmas</h1>
+    <p class="sub">A little snow globe for you</p>
+    <p class="dear">Dear <span id="dearName">someone special</span>,</p>
+    <p class="from">From Hao and Maggie</p>
+  </header>
+  <div class="footer">
+    <p class="hint">Drag to spin &middot; Click the globe to shake &middot; Click the star, baubles &amp; gifts</p>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeTexture(size, draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const softDotTex = makeTexture(64, (ctx, s) => {
+  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+});
+
+const glowTex = makeTexture(128, (ctx, s) => {
+  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.6, 'rgba(255,255,255,0.12)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+});
+
+/* ============================================================
+   Renderer / scene / camera
+   ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = makeTexture(512, (ctx, s) => {
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, '#050817');
+  g.addColorStop(0.45, '#0d1633');
+  g.addColorStop(0.8, '#1b2a55');
+  g.addColorStop(1, '#2a3a6b');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+});
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 220);
+camera.position.set(2.78, 9.38, 21.13);
+scene.add(camera); // so camera-attached things (moon glow) render
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 5.3, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.minDistance = 11;
+controls.maxDistance = 27;
+controls.minPolarAngle = 0.55;
+controls.maxPolarAngle = 1.78;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.55;
+controls.update();
+
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const aspect = w / h;
+  const baseFov = 40;
+  // On portrait screens, widen the vertical FOV so the globe still fits horizontally.
+  camera.fov = aspect < 1
+    ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) / Math.max(aspect, 0.45)))
+    : baseFov;
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+/* ============================================================
+   Lights
+   ============================================================ */
+scene.add(new THREE.HemisphereLight(0x9fb9ff, 0x1b1338, 0.75));
+
+const moonLight = new THREE.DirectionalLight(0xcfe0ff, 2.1);
+moonLight.position.set(-7, 14, 8);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.shadow.camera.left = -8;
+moonLight.shadow.camera.right = 8;
+moonLight.shadow.camera.top = 11;
+moonLight.shadow.camera.bottom = -2;
+moonLight.shadow.camera.near = 2;
+moonLight.shadow.camera.far = 40;
+moonLight.shadow.bias = -0.0006;
+moonLight.shadow.normalBias = 0.03;
+scene.add(moonLight);
+
+const fillLight = new THREE.DirectionalLight(0x7f9cff, 0.55);
+fillLight.position.set(6, 4, 10);
+scene.add(fillLight);
+
+/* ============================================================
+   Background sky
+   ============================================================ */
+const bgStars = (() => {
+  const N = 520;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = rand(45, 85);
+    const a = Math.random() * Math.PI * 2;
+    const sy = Math.abs(Math.random() * 2 - 1);
+    const sr = Math.sqrt(1 - sy * sy);
+    pos[i * 3] = Math.cos(a) * sr * r;
+    pos[i * 3 + 1] = sy * r - 8;
+    pos[i * 3 + 2] = Math.sin(a) * sr * r;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.24, map: softDotTex, transparent: true, opacity: 0.85,
+    depthWrite: false, color: 0xcfe0ff, toneMapped: false, sizeAttenuation: true,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  scene.add(points);
+  return points;
+})();
+
+// A soft moon glow pinned to the upper-left of the view (camera-attached)
+const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0x9fb8ff, transparent: true, opacity: 0.3,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+}));
+moonGlow.position.set(-15, 9, -30);
+moonGlow.scale.set(17, 17, 1);
+camera.add(moonGlow);
+
+/* ============================================================
+   Snow globe world
+   ============================================================ */
+const GLOBE_Y = 4.6;
+const GLOBE_R = 4.2;
+const SNOW_TOP = 2.2;
+const SNOW_SPHERE_Y = -1.8;
+const SNOW_SPHERE_R = 4.0;
+const SNOW_CAP_EDGE = 0.69;
+
+// height of the snow dome at radial distance d from the globe axis
+const snowSurface = (d) => SNOW_SPHERE_Y + Math.sqrt(Math.max(0, SNOW_SPHERE_R * SNOW_SPHERE_R - d * d));
+
+const globe = new THREE.Group();
+scene.add(globe);
+
+/* ---------- pedestal ---------- */
+const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.55, metalness: 0.15 });
+const goldMat = new THREE.MeshStandardMaterial({ color: 0xe0b04a, roughness: 0.28, metalness: 1.0 });
+
+const base = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.7, 0.95, 72), woodMat);
+base.position.y = 0.475;
+base.castShadow = true;
+base.receiveShadow = true;
+globe.add(base);
+
+const lip = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.16, 72), goldMat);
+lip.position.y = 0.95;
+lip.castShadow = true;
+lip.receiveShadow = true;
+globe.add(lip);
+
+const baseRing = new THREE.Mesh(new THREE.TorusGeometry(3.62, 0.06, 10, 72), goldMat);
+baseRing.rotation.x = Math.PI / 2;
+baseRing.position.y = 0.1;
+globe.add(baseRing);
+
+/* ---------- glass ---------- */
+const glassMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  side: THREE.FrontSide,
+  uniforms: {
+    uLightDir: { value: new THREE.Vector3(-0.45, 0.75, 0.5).normalize() },
+    uFillDir: { value: new THREE.Vector3(0.6, 0.5, 0.7).normalize() },
+  },
+  vertexShader: /* glsl */`
+    varying vec3 vN;
+    varying vec3 vV;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vN = normalize(mat3(modelMatrix) * normal);
+      vV = normalize(cameraPosition - wp.xyz);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform vec3 uLightDir;
+    uniform vec3 uFillDir;
+    varying vec3 vN;
+    varying vec3 vV;
+    void main() {
+      vec3 N = normalize(vN);
+      vec3 V = normalize(vV);
+      float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.4);
+      vec3 R = reflect(-V, N);
+      float spec = pow(max(dot(R, uLightDir), 0.0), 140.0);
+      float spec2 = pow(max(dot(R, uFillDir), 0.0), 26.0);
+      vec3 col = mix(vec3(0.30, 0.48, 0.85), vec3(0.86, 0.95, 1.0), fres);
+      col += vec3(1.0, 0.98, 0.92) * spec * 1.8 + vec3(0.55, 0.7, 1.0) * spec2 * 0.3;
+      float alpha = clamp(0.035 + fres * 0.42 + spec * 0.55 + spec2 * 0.07, 0.0, 0.85);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `,
+});
+const glass = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_R, 72, 48), glassMat);
+glass.position.y = GLOBE_Y;
+glass.renderOrder = 10;
+globe.add(glass);
+
+/* ---------- snow mound ---------- */
+const snowCap = new THREE.Mesh(
+  new THREE.SphereGeometry(SNOW_SPHERE_R, 72, 28, 0, Math.PI * 2, 0, SNOW_CAP_EDGE),
+  new THREE.MeshStandardMaterial({ color: 0xeef3ff, roughness: 0.92, metalness: 0.0 })
+);
+snowCap.position.y = SNOW_SPHERE_Y;
+snowCap.receiveShadow = true;
+globe.add(snowCap);
+
+/* ---------- tree ---------- */
+const TREE_Y = SNOW_TOP;
+const tree = new THREE.Group();
+tree.position.y = TREE_Y;
+globe.add(tree);
+
+const trunk = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.14, 0.2, 0.55, 12),
+  new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.85 })
+);
+trunk.position.y = 0.27;
+trunk.castShadow = true;
+tree.add(trunk);
+
+const cones = [
+  { base: 0.40, r: 1.02, h: 1.05 },
+  { base: 1.10, r: 0.82, h: 0.95 },
+  { base: 1.75, r: 0.62, h: 0.85 },
+  { base: 2.30, r: 0.40, h: 0.75 },
+];
+const treeMat = new THREE.MeshStandardMaterial({ color: 0x1e6b3c, roughness: 0.8, metalness: 0.0, flatShading: true });
+const treeMeshes = [];
+const rng = mulberry32(20241225);
+
+for (const c of cones) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(c.r, c.h, 10, 1), treeMat);
+  m.position.y = c.base + c.h / 2;
+  m.rotation.y = rng() * Math.PI * 2;
+  m.castShadow = true;
+  m.receiveShadow = true;
+  tree.add(m);
+  treeMeshes.push(m);
+}
+
+// radius of the foliage silhouette at local height y
+function foliageRadius(y) {
+  let r = 0;
+  for (const c of cones) {
+    if (y >= c.base && y <= c.base + c.h) {
+      r = Math.max(r, c.r * (1 - (y - c.base) / c.h));
+    }
+  }
+  return r;
+}
+
+/* ---------- star topper ---------- */
+function starShape(outer, inner, points) {
+  const shape = new THREE.Shape();
+  const n = points * 2;
+  for (let i = 0; i < n; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (i / n) * Math.PI * 2 + Math.PI / 2;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return shape;
+}
+const starGeo = new THREE.ExtrudeGeometry(starShape(0.34, 0.145, 5), {
+  depth: 0.07, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2, curveSegments: 1,
+});
+starGeo.center();
+const starMat = new THREE.MeshStandardMaterial({
+  color: 0xffd35c, emissive: 0xffae1f, emissiveIntensity: 2.2, metalness: 0.7, roughness: 0.25,
+});
+const star = new THREE.Mesh(starGeo, starMat);
+const STAR_Y = 5.42;
+star.position.set(0, STAR_Y, 0);
+globe.add(star);
+
+const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0xffc04d, transparent: true, opacity: 0.8,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+}));
+starGlow.position.copy(star.position);
+starGlow.scale.set(2.1, 2.1, 1);
+globe.add(starGlow);
+
+const starLight = new THREE.PointLight(0xffc46b, 9, 7, 2);
+starLight.position.set(0, STAR_Y - 0.1, 0.2);
+globe.add(starLight);
+
+// warm light tucked in the tree
+const treeLight = new THREE.PointLight(0xffb35c, 8, 8, 2);
+treeLight.position.set(0, 3.75, 0.7);
+globe.add(treeLight);
+
+/* ---------- click targets ---------- */
+const hitGeo = new THREE.SphereGeometry(1, 10, 8);
+const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+const clickables = [];   // objects with userData.action
+const occluders = [];    // solid things that block clicks
+
+function registerHit(mesh, action, data) {
+  mesh.userData.action = action;
+  mesh.userData.data = data;
+  clickables.push(mesh);
+}
+occluders.push(...treeMeshes, trunk);
+
+const starHit = new THREE.Mesh(hitGeo, hitMat);
+starHit.position.set(0, STAR_Y, 0);
+starHit.scale.setScalar(0.55);
+globe.add(starHit);
+registerHit(starHit, 'star', null);
+
+/* ---------- ornaments ---------- */
+const ornamentColors = [0xe63946, 0xf4c04a, 0x4d8bf0, 0xf2f5ff, 0xb44bd6, 0x2fb37a];
+const ornaments = [];
+const ORNAMENT_COUNT = 18;
+
+for (let i = 0; i < ORNAMENT_COUNT; i++) {
+  const layer = cones[i % cones.length];
+  const tt = 0.25 + rng() * 0.37;
+  const yLocal = layer.base + tt * layer.h;
+  const ang = rng() * Math.PI * 2;
+  const rad = foliageRadius(yLocal) + 0.075;
+  const color = ornamentColors[i % ornamentColors.length];
+
+  const mat = new THREE.MeshStandardMaterial({
+    color, metalness: 0.85, roughness: 0.18, emissive: color, emissiveIntensity: 0.3,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 14), mat);
+  mesh.position.set(Math.cos(ang) * rad, yLocal, Math.sin(ang) * rad);
+  mesh.castShadow = true;
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.045, 10), goldMat);
+  cap.position.y = 0.1;
+  mesh.add(cap);
+
+  const hit = new THREE.Mesh(hitGeo, hitMat);
+  hit.scale.setScalar(0.22);
+  mesh.add(hit);
+  registerHit(hit, 'ornament', i);
+
+  tree.add(mesh);
+  ornaments.push({ mesh, mat, bounce: 0, phase: rng() * Math.PI * 2 });
+}
+
+/* ---------- fairy lights ---------- */
+const bulbs = [];
+const BULB_COUNT = 64;
+const bulbGeo = new THREE.SphereGeometry(0.045, 8, 6);
+for (let i = 0; i < BULB_COUNT; i++) {
+  const tt = i / (BULB_COUNT - 1);
+  const yLocal = 0.45 + tt * 2.42;
+  const ang = tt * Math.PI * 2 * 5.2 + 0.4;
+  const rad = foliageRadius(yLocal) + 0.035;
+  const pos = new THREE.Vector3(Math.cos(ang) * rad, yLocal, Math.sin(ang) * rad);
+
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const bulb = new THREE.Mesh(bulbGeo, mat);
+  bulb.position.copy(pos);
+  tree.add(bulb);
+
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: 0xffffff, transparent: true, opacity: 0.6,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  }));
+  glow.position.copy(pos);
+  glow.scale.setScalar(0.34);
+  tree.add(glow);
+
+  bulbs.push({ mat, glow: glow.material, phase: rng() * Math.PI * 2, hue: (i * 0.13) % 1 });
+}
+
+/* ---------- gifts ---------- */
+const gifts = [];
+const giftRibbonMat = new THREE.MeshStandardMaterial({ color: 0xf0c25e, roughness: 0.3, metalness: 0.75 });
+const giftSpecs = [
+  { w: 0.66, h: 0.58, d: 0.66, color: 0xc9313e, x: 1.28, z: 0.42, rot: 0.5 },
+  { w: 0.50, h: 0.42, d: 0.50, color: 0x2c5fb8, x: -1.15, z: 0.60, rot: -0.55 },
+  { w: 0.46, h: 0.56, d: 0.46, color: 0x1f8a5b, x: -0.35, z: -1.28, rot: 0.95 },
+];
+
+for (const spec of giftSpecs) {
+  const g = new THREE.Group();
+  const dist = Math.hypot(spec.x, spec.z);
+  g.position.set(spec.x, snowSurface(dist) - 0.04, spec.z);
+  g.rotation.y = spec.rot;
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.5, metalness: 0.1 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, spec.d), bodyMat);
+  body.position.y = spec.h / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+  occluders.push(body);
+
+  const rib1 = new THREE.Mesh(new THREE.BoxGeometry(spec.w + 0.02, spec.h + 0.02, 0.085), giftRibbonMat);
+  rib1.position.y = spec.h / 2;
+  g.add(rib1);
+  const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.085, spec.h + 0.02, spec.d + 0.02), giftRibbonMat);
+  rib2.position.y = spec.h / 2;
+  g.add(rib2);
+
+  // glowing "surprise" inside, revealed when the lid lifts
+  const inside = new THREE.Mesh(
+    new THREE.BoxGeometry(spec.w * 0.9, 0.015, spec.d * 0.9),
+    new THREE.MeshBasicMaterial({ color: 0xffe7a3, toneMapped: false })
+  );
+  inside.position.y = spec.h + 0.006;
+  g.add(inside);
+
+  // lid
+  const lid = new THREE.Group();
+  lid.position.y = spec.h + 0.02;
+  const lidMat = bodyMat.clone();
+  lidMat.color.multiplyScalar(1.12);
+  const lidSlab = new THREE.Mesh(new THREE.BoxGeometry(spec.w + 0.09, 0.1, spec.d + 0.09), lidMat);
+  lidSlab.position.y = 0.05;
+  lidSlab.castShadow = true;
+  lid.add(lidSlab);
+  const lrib1 = new THREE.Mesh(new THREE.BoxGeometry(spec.w + 0.11, 0.11, 0.085), giftRibbonMat);
+  lrib1.position.y = 0.05;
+  lid.add(lrib1);
+  const lrib2 = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.11, spec.d + 0.11), giftRibbonMat);
+  lrib2.position.y = 0.05;
+  lid.add(lrib2);
+
+  const bowGeo = new THREE.TorusGeometry(0.075, 0.028, 8, 16);
+  const bowL = new THREE.Mesh(bowGeo, giftRibbonMat);
+  bowL.position.set(-0.07, 0.13, 0);
+  bowL.rotation.set(Math.PI / 2, 0, 0.5);
+  lid.add(bowL);
+  const bowR = new THREE.Mesh(bowGeo, giftRibbonMat);
+  bowR.position.set(0.07, 0.13, 0);
+  bowR.rotation.set(Math.PI / 2, 0, -0.5);
+  lid.add(bowR);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), giftRibbonMat);
+  knot.position.y = 0.13;
+  lid.add(knot);
+  g.add(lid);
+
+  const hit = new THREE.Mesh(hitGeo, hitMat);
+  hit.position.y = spec.h * 0.55;
+  hit.scale.setScalar(Math.max(spec.w, spec.d) * 0.72 + 0.1);
+  g.add(hit);
+  registerHit(hit, 'gift', g);
+
+  g.userData = { open: false, lidT: 0, lid, lidY: lid.position.y, h: spec.h };
+  globe.add(g);
+  gifts.push(g);
+}
+
+/* ---------- snow particles ---------- */
+const SNOW_COUNT = 900;
+const SNOW_R = 3.86;
+const snowPos = new Float32Array(SNOW_COUNT * 3);
+const snowVel = new Float32Array(SNOW_COUNT * 3);
+const snowPhase = new Float32Array(SNOW_COUNT);
+const snowFall = new Float32Array(SNOW_COUNT);
+
+function placeSnowflake(i) {
+  let x = 0, y = 0, z = 0;
+  for (let tries = 0; tries < 40; tries++) {
+    const u = Math.random() * 2 - 1;
+    const a = Math.random() * Math.PI * 2;
+    const rr = Math.cbrt(Math.random()) * SNOW_R;
+    const sr = Math.sqrt(1 - u * u);
+    x = Math.cos(a) * sr * rr;
+    y = GLOBE_Y + u * rr;
+    z = Math.sin(a) * sr * rr;
+    if (y > snowSurface(Math.hypot(x, z)) + 0.15) break;
+  }
+  snowPos[i * 3] = x;
+  snowPos[i * 3 + 1] = y;
+  snowPos[i * 3 + 2] = z;
+  snowVel[i * 3] = 0;
+  snowVel[i * 3 + 1] = -0.3;
+  snowVel[i * 3 + 2] = 0;
+}
+
+for (let i = 0; i < SNOW_COUNT; i++) {
+  snowPhase[i] = Math.random() * Math.PI * 2;
+  snowFall[i] = rand(0.22, 0.57);
+  placeSnowflake(i);
+}
+
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+  size: 0.085, map: softDotTex, transparent: true, opacity: 0.95,
+  depthWrite: false, color: 0xffffff, sizeAttenuation: true,
+}));
+snowPoints.frustumCulled = false;
+snowPoints.renderOrder = 1;
+globe.add(snowPoints);
+
+function updateSnow(dt, t, energy) {
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    const i3 = i * 3;
+    let x = snowPos[i3], y = snowPos[i3 + 1], z = snowPos[i3 + 2];
+    let vx = snowVel[i3], vy = snowVel[i3 + 1], vz = snowVel[i3 + 2];
+    const ph = snowPhase[i];
+
+    // ease back to gentle drift + terminal fall
+    vx += (Math.sin(t * 0.8 + ph) * 0.14 - vx) * Math.min(1, dt * 0.9);
+    vz += (Math.cos(t * 0.65 + ph * 1.6) * 0.14 - vz) * Math.min(1, dt * 0.9);
+    vy += (-snowFall[i] - vy) * Math.min(1, dt * 0.9);
+
+    // vortex while the globe is shaken
+    if (energy > 0.01) {
+      const sw = energy * 4.0;
+      vx += (-z * sw - x * energy * 1.05) * dt;
+      vz += (x * sw - z * energy * 1.05) * dt;
+      vy += (Math.sin(t * 4.2 + ph * 2.0) * 1.8 + 0.7) * energy * dt;
+    }
+
+    x += vx * dt; y += vy * dt; z += vz * dt;
+
+    // stay inside the glass
+    const dx = x, dy = y - GLOBE_Y, dz = z;
+    const r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (r > SNOW_R) {
+      const nx = dx / r, ny = dy / r, nz = dz / r;
+      x = nx * SNOW_R; y = GLOBE_Y + ny * SNOW_R; z = nz * SNOW_R;
+      const vn = vx * nx + vy * ny + vz * nz;
+      if (vn > 0) {
+        vx -= 1.5 * vn * nx; vy -= 1.5 * vn * ny; vz -= 1.5 * vn * nz;
+      }
+    }
+
+    // hit the snow floor
+    const floor = snowSurface(Math.hypot(x, z)) + 0.05;
+    if (y < floor) {
+      if (energy > 0.15) {
+        y = floor;
+        vy = Math.abs(vy) * 0.5 + energy * 0.9;
+      } else {
+        placeSnowflake(i);
+        continue;
+      }
+    }
+
+    snowPos[i3] = x; snowPos[i3 + 1] = y; snowPos[i3 + 2] = z;
+    snowVel[i3] = vx; snowVel[i3 + 1] = vy; snowVel[i3 + 2] = vz;
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---------- confetti (sparkles when a gift opens) ---------- */
+const CONF_N = 260;
+const confPos = new Float32Array(CONF_N * 3).fill(-999);
+const confVel = new Float32Array(CONF_N * 3);
+const confCol = new Float32Array(CONF_N * 3);
+const confBase = new Float32Array(CONF_N * 3);
+const confLife = new Float32Array(CONF_N);
+let confCursor = 0;
+
+const confGeo = new THREE.BufferGeometry();
+confGeo.setAttribute('position', new THREE.BufferAttribute(confPos, 3));
+confGeo.setAttribute('color', new THREE.BufferAttribute(confCol, 3));
+const confetti = new THREE.Points(confGeo, new THREE.PointsMaterial({
+  size: 0.16, map: softDotTex, vertexColors: true, transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: true,
+}));
+confetti.frustumCulled = false;
+globe.add(confetti);
+
+const confPalette = [0xff4d4d, 0xffd24d, 0x4dff88, 0x4dc3ff, 0xc77dff, 0xffffff].map((h) => new THREE.Color(h));
+
+function spawnConfetti(origin, count) {
+  for (let k = 0; k < count; k++) {
+    const i = confCursor;
+    confCursor = (confCursor + 1) % CONF_N;
+    const i3 = i * 3;
+    confPos[i3] = origin.x + rand(-0.12, 0.12);
+    confPos[i3 + 1] = origin.y + rand(-0.05, 0.1);
+    confPos[i3 + 2] = origin.z + rand(-0.12, 0.12);
+    const a = Math.random() * Math.PI * 2;
+    const sp = rand(0.35, 1.15);
+    confVel[i3] = Math.cos(a) * sp;
+    confVel[i3 + 1] = rand(1.5, 3.6);
+    confVel[i3 + 2] = Math.sin(a) * sp;
+    const c = confPalette[(Math.random() * confPalette.length) | 0];
+    confBase[i3] = c.r; confBase[i3 + 1] = c.g; confBase[i3 + 2] = c.b;
+    confCol[i3] = c.r; confCol[i3 + 1] = c.g; confCol[i3 + 2] = c.b;
+    confLife[i] = rand(0.9, 1.7);
+  }
+  confGeo.attributes.color.needsUpdate = true;
+}
+
+function updateConfetti(dt) {
+  let dirty = false;
+  for (let i = 0; i < CONF_N; i++) {
+    if (confLife[i] <= 0) continue;
+    const i3 = i * 3;
+    confLife[i] -= dt;
+    if (confLife[i] <= 0) {
+      confPos[i3 + 1] = -999;
+      dirty = true;
+      continue;
+    }
+    confVel[i3 + 1] -= 3.4 * dt;
+    confVel[i3] *= 1 - 0.6 * dt;
+    confVel[i3 + 2] *= 1 - 0.6 * dt;
+    let x = confPos[i3] + confVel[i3] * dt;
+    let y = confPos[i3 + 1] + confVel[i3 + 1] * dt;
+    let z = confPos[i3 + 2] + confVel[i3 + 2] * dt;
+
+    const dx = x, dy = y - GLOBE_Y, dz = z;
+    const r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (r > 3.75) {
+      const nx = dx / r, ny = dy / r, nz = dz / r;
+      x = nx * 3.75; y = GLOBE_Y + ny * 3.75; z = nz * 3.75;
+      const vn = confVel[i3] * nx + confVel[i3 + 1] * ny + confVel[i3 + 2] * nz;
+      if (vn > 0) {
+        confVel[i3] -= 1.4 * vn * nx;
+        confVel[i3 + 1] -= 1.4 * vn * ny;
+        confVel[i3 + 2] -= 1.4 * vn * nz;
+      }
+    }
+    confPos[i3] = x; confPos[i3 + 1] = y; confPos[i3 + 2] = z;
+
+    const fade = Math.min(1, confLife[i] / 0.4);
+    confCol[i3] = confBase[i3] * fade;
+    confCol[i3 + 1] = confBase[i3 + 1] * fade;
+    confCol[i3 + 2] = confBase[i3 + 2] * fade;
+    dirty = true;
+  }
+  if (dirty) {
+    confGeo.attributes.position.needsUpdate = true;
+    confGeo.attributes.color.needsUpdate = true;
+  }
+}
+
+/* ============================================================
+   Audio — SFX bells + quiet looping Christmas music
+   (Web Audio only starts after the first user gesture)
+   ============================================================ */
+let audioCtx = null;
+let soundOn = true;   // jingle / SFX
+let musicOn = true;   // background music
+
+// SFX: returns null when jingles are muted
+function ensureAudio() {
+  if (!soundOn) return null;
+  return getAudio();
+}
+
+// Core: create/resume the context and keep the music in sync
+function getAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+    initMusicGraph();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  syncMusic();
+  return audioCtx;
+}
+
+/* ---------- looping carol: music-box "Jingle Bells" ---------- */
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const BEAT = 0.6;                     // 100 bpm
+const LOOP_DUR = 64 * BEAT;           // 16 bars of 4/4 (~38 s)
+const MUSIC_VOL = 1.0;
+
+// [midi note, beats]
+const MELODY = [
+  [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2],
+  [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
+  [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5],
+  [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2],
+  [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2],
+  [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
+  [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5],
+  [67, 1], [67, 1], [65, 1], [62, 1], [60, 4],
+];
+const BARS = ['C', 'C', 'C', 'C', 'F', 'C', 'G', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C'];
+const CHORDS = {
+  C: [130.81, 164.81, 196.0],
+  F: [174.61, 220.0, 261.63],
+  G: [196.0, 246.94, 293.66],
+};
+const BASS = { C: 65.41, F: 87.31, G: 98.0 };
+const TINE_PARTIALS = [[1, 1, 1], [2.76, 0.2, 0.38], [5.4, 0.06, 0.2]];
+const BASS_PARTIALS = [[1, 1, 1], [2, 0.3, 0.75], [3, 0.08, 0.45]];
+const PAD_PARTIALS = [[1, 1, 1]];
+
+let musicGain = null;
+let musicBus = null;
+let musicSend = null;
+let noiseBuf = null;
+let musicStarted = false;
+let musicNextStart = 0;   // start time of the next loop to schedule (0 = none pending)
+let musicEnd = 0;         // end time of the already-scheduled audio
+let musicTimer = null;
+let musicNodes = [];      // { osc, end }
+
+function initMusicGraph() {
+  const ctx = audioCtx;
+  musicGain = ctx.createGain();
+  musicGain.gain.value = 0.0001;
+  musicGain.connect(ctx.destination);
+
+  musicBus = ctx.createGain();
+  musicBus.gain.value = 1;
+  musicBus.connect(musicGain);
+
+  // soft echo so the music box feels like it's in a room
+  const delay = ctx.createDelay(1.0);
+  delay.delayTime.value = 0.33;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.3;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.28;
+  delay.connect(feedback);
+  feedback.connect(delay);
+  delay.connect(wet);
+  wet.connect(musicGain);
+  musicSend = delay;
+
+  // short white-noise buffer for the sleigh bells
+  noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.2), ctx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+}
+
+function musicTone(freq, t0, dur, vol, attack, partials) {
+  const ctx = audioCtx;
+  for (const [ratio, amp, len] of partials) {
+    const end = t0 + Math.max(0.05, dur * len);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq * ratio;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol * amp, t0 + Math.min(attack, (end - t0) * 0.5));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(g);
+    g.connect(musicBus);
+    g.connect(musicSend);
+    osc.start(t0);
+    osc.stop(end + 0.05);
+    musicNodes.push({ osc, end });
+  }
+}
+
+function sleighBell(t0, vol) {
+  const ctx = audioCtx;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 6500;
+  bp.Q.value = 1.1;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+  src.connect(bp);
+  bp.connect(g);
+  g.connect(musicBus);
+  src.start(t0);
+  src.stop(t0 + 0.2);
+}
+
+function scheduleMusicLoop(t0) {
+  const now = audioCtx.currentTime;
+  musicNodes = musicNodes.filter((n) => n.end > now - 0.2);
+
+  // melody
+  let beat = 0;
+  for (const [midi, beats] of MELODY) {
+    const gate = beats * BEAT;
+    musicTone(mtof(midi), t0 + beat * BEAT, Math.max(gate, 0.45) + 0.9, 0.07, 0.005, TINE_PARTIALS);
+    beat += beats;
+  }
+  // bass, soft chords and sleigh bells, one pass per bar
+  BARS.forEach((name, bar) => {
+    const barStart = t0 + bar * 4 * BEAT;
+    musicTone(BASS[name], barStart, 2.4, 0.055, 0.02, BASS_PARTIALS);
+    for (const f of CHORDS[name]) musicTone(f, barStart, 2.0, 0.024, 0.22, PAD_PARTIALS);
+    sleighBell(barStart + BEAT, 0.018);
+    sleighBell(barStart + 3 * BEAT, 0.022);
+  });
+}
+
+function stopLeftoverNotes(now) {
+  for (const n of musicNodes) {
+    if (n.end > now) { try { n.osc.stop(now + 0.03); } catch { /* already stopped */ } }
+  }
+  musicNodes = [];
+}
+
+function musicTick() {
+  clearTimeout(musicTimer);
+  musicTimer = null;
+  if (!musicOn || !musicStarted || !audioCtx) return;
+  const now = audioCtx.currentTime;
+
+  // A loop is already queued and there's time to spare -> just re-arm the timer.
+  if (musicNextStart === 0 && musicEnd - now > 2.2) {
+    musicTimer = setTimeout(musicTick, (musicEnd - now - 2.0) * 1000);
+    return;
+  }
+
+  // Nothing queued yet, or we fell behind (e.g. timers throttled in a hidden tab).
+  if (musicEnd === 0 || musicEnd < now - 0.15) {
+    if (musicEnd !== 0) stopLeftoverNotes(now);
+    musicNextStart = now + 0.15;
+    musicEnd = 0;
+  }
+
+  const startAt = musicNextStart !== 0 ? musicNextStart : Math.max(musicEnd, now + 0.02);
+  scheduleMusicLoop(startAt);
+  musicEnd = startAt + LOOP_DUR;
+  musicNextStart = 0;
+  musicTimer = setTimeout(musicTick, Math.max(250, (musicEnd - audioCtx.currentTime - 2.0) * 1000));
+}
+
+function startMusic() {
+  if (!audioCtx || musicStarted) return;
+  musicStarted = true;
+  musicEnd = 0;
+  musicNextStart = 0;
+  musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  musicGain.gain.setTargetAtTime(MUSIC_VOL, audioCtx.currentTime, 0.4);
+  musicTick();
+}
+
+function stopMusic() {
+  if (!audioCtx) return;
+  musicStarted = false;
+  clearTimeout(musicTimer);
+  musicTimer = null;
+  musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  musicGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.06);
+  stopLeftoverNotes(audioCtx.currentTime);
+  musicEnd = 0;
+  musicNextStart = 0;
+}
+
+function syncMusic() {
+  if (!audioCtx) return;
+  if (musicOn && !musicStarted) startMusic();
+  else if (!musicOn && musicStarted) stopMusic();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && musicOn && musicStarted && audioCtx) musicTick();
+});
+
+function tone(freq, start, dur, vol, type = 'sine') {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+function bell(freq, start = 0, dur = 0.9, vol = 0.05) {
+  tone(freq, start, dur, vol, 'sine');
+  tone(freq * 2.01, start, dur * 0.6, vol * 0.32, 'sine');
+  tone(freq * 3.0, start, dur * 0.35, vol * 0.14, 'sine');
+}
+
+function playJingle() {
+  bell(1318.5, 0, 0.7, 0.045);
+  bell(1568.0, 0.09, 0.7, 0.04);
+  bell(1046.5, 0.18, 0.95, 0.045);
+}
+function playOrnamentChime(i) {
+  const scale = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0];
+  bell(scale[i % scale.length], 0, 0.55, 0.04);
+}
+function playGiftChime() {
+  [1046.5, 1318.5, 1568.0, 2093.0].forEach((f, k) => bell(f, k * 0.06, 0.5, 0.032));
+}
+function playStarChime() {
+  [659.3, 830.6, 987.8, 1318.5].forEach((f, k) => bell(f, k * 0.055, 1.0, 0.038));
+}
+
+/* ============================================================
+   Interactions
+   ============================================================ */
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+const clickList = [...clickables, ...occluders];
+const el = renderer.domElement;
+
+let energy = 0;       // shake energy 0..~1.2
+let lightMode = 0;    // 0 party, 1 warm, 2 off
+let starPulse = 0;
+const LIGHT_MODES = ['party', 'warm', 'off'];
+
+function pickAt(clientX, clientY) {
+  const rect = el.getBoundingClientRect();
+  pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNdc, camera);
+  const hits = raycaster.intersectObjects(clickList, false);
+  if (!hits.length) return null;
+  const first = hits[0].object;
+  return first.userData.action ? first : null;
+}
+
+function shakeGlobe(amount = 1) {
+  energy = Math.min(1.25, energy + amount);
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    const i3 = i * 3;
+    snowVel[i3] += rand(-1, 1) * 2.2 * amount;
+    snowVel[i3 + 1] += rand(0.4, 2.8) * amount;
+    snowVel[i3 + 2] += rand(-1, 1) * 2.2 * amount;
+  }
+  playJingle();
+}
+
+function bounceOrnament(i) {
+  const o = ornaments[i];
+  o.bounce = 1;
+  playOrnamentChime(i);
+}
+
+function toggleGift(g) {
+  const u = g.userData;
+  u.open = !u.open;
+  if (u.open) {
+    spawnConfetti(new THREE.Vector3(g.position.x, g.position.y + u.h + 0.15, g.position.z), 32);
+    playGiftChime();
+  }
+}
+
+function cycleLights() {
+  lightMode = (lightMode + 1) % LIGHT_MODES.length;
+  starPulse = 1;
+  playStarChime();
+}
+
+function handleClick(clientX, clientY) {
+  const hit = pickAt(clientX, clientY);
+  if (hit) {
+    const action = hit.userData.action;
+    if (action === 'star') cycleLights();
+    else if (action === 'ornament') bounceOrnament(hit.userData.data);
+    else if (action === 'gift') toggleGift(hit.userData.data);
+    return;
+  }
+  shakeGlobe();
+}
+
+let pointerDown = false;
+let moved = false;
+let downX = 0, downY = 0, downT = 0;
+
+el.addEventListener('pointerdown', (e) => {
+  getAudio(); // first gesture unlocks sound (music + jingles), even if it's a drag
+  pointerDown = true;
+  moved = false;
+  downX = e.clientX;
+  downY = e.clientY;
+  downT = performance.now();
+});
+
+el.addEventListener('pointermove', (e) => {
+  if (pointerDown) {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
+    return;
+  }
+  el.style.cursor = pickAt(e.clientX, e.clientY) ? 'pointer' : 'grab';
+});
+
+el.addEventListener('pointerup', (e) => {
+  if (!pointerDown) return;
+  pointerDown = false;
+  if (moved || performance.now() - downT > 500) return;
+  handleClick(e.clientX, e.clientY);
+});
+
+el.addEventListener('pointercancel', () => { pointerDown = false; });
+el.addEventListener('pointerleave', () => { el.style.cursor = 'grab'; });
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+    e.preventDefault();
+    shakeGlobe(1);
+  }
+});
+
+/* ---------- overlay UI ---------- */
+// The recipient name is read from the filename, e.g. "Dear Emma.html" -> "Emma",
+// "Merry Christmas Emma.html" -> "Emma", "Emma - Christmas card.html" -> "Emma".
+function recipientFromFilename() {
+  const file = location.pathname.split('/').pop() || '';
+  let name;
+  try { name = decodeURIComponent(file); } catch { name = file; }
+  name = name.replace(/\.(x?html?)$/i, '').replace(/\s*\(\d+\)$/, '').trim();
+  name = name.replace(/^(dear|to|merry\s+christmas|happy\s+christmas|christmas|xmas|card)[\s_-]+/i, '');
+  name = name.replace(/([\s_-]*(christmas|e-?card|card|copy))+$/i, '');
+  name = name.replace(/_+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s_-]+|[\s_-]+$/g, '');
+  if (/^(index|default|card|christmas|merry christmas)$/i.test(name)) return '';
+  return name;
+}
+const recipient = recipientFromFilename();
+document.getElementById('dearName').textContent = recipient || 'someone special';
+if (recipient) document.title = 'Merry Christmas, ' + recipient + '!';
+
+/* ============================================================
+   Animation loop
+   ============================================================ */
+const clock = new THREE.Clock();
+let t = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+
+  // ---- shake & wobble ----
+  energy *= Math.exp(-dt * 1.15);
+  if (energy < 0.002) energy = 0;
+  globe.rotation.z = Math.sin(t * 10.5) * 0.055 * energy;
+  globe.rotation.x = Math.cos(t * 8.6) * 0.038 * energy;
+  globe.position.y = Math.abs(Math.sin(t * 5.4)) * 0.07 * energy;
+
+  // ---- star ----
+  starPulse *= Math.exp(-dt * 3.0);
+  star.position.y = STAR_Y + Math.sin(t * 1.9) * 0.045;
+  star.rotation.y = t * 0.8;
+  starGlow.position.copy(star.position);
+  const twinkle = 0.5 + 0.5 * Math.sin(t * 3.3);
+  starGlow.material.opacity = 0.55 + 0.25 * twinkle + starPulse * 0.4;
+  starGlow.scale.setScalar(2.1 + 0.25 * twinkle + starPulse * 0.9);
+  starMat.emissiveIntensity = 2.0 + 0.6 * twinkle + starPulse * 4.0;
+
+  // ---- fairy lights ----
+  const mode = LIGHT_MODES[lightMode];
+  for (const b of bulbs) {
+    let h, s, l, glow;
+    if (mode === 'party') {
+      const wave = Math.sin(t * 3.2 + b.phase);
+      h = (b.hue + t * 0.06) % 1;
+      s = 1;
+      l = 0.5 + 0.22 * wave;
+      glow = 0.45 + 0.35 * wave;
+    } else if (mode === 'warm') {
+      const wave = Math.sin(t * 2.4 + b.phase);
+      h = 0.1;
+      s = 0.85;
+      l = 0.55 + 0.2 * wave;
+      glow = 0.5 + 0.3 * wave;
+    } else {
+      h = 0.6; s = 0.25; l = 0.14; glow = 0;
+    }
+    b.mat.color.setHSL(h, s, l, THREE.SRGBColorSpace);
+    b.glow.color.setHSL(h, s, Math.min(1, l + 0.15), THREE.SRGBColorSpace);
+    b.glow.opacity = Math.max(0, glow) * 0.85;
+  }
+  treeLight.intensity = mode === 'off' ? 1.5 : (mode === 'warm' ? 10.5 : 8 + 2 * Math.sin(t * 2.3));
+  starLight.intensity = mode === 'off' ? 5 : 9;
+
+  // ---- ornaments ----
+  for (const o of ornaments) {
+    if (o.bounce > 0.001) {
+      o.bounce *= Math.exp(-dt * 3.4);
+      const s = 1 + o.bounce * 0.3 * Math.sin(t * 24 + o.phase);
+      o.mesh.scale.setScalar(s);
+      o.mat.emissiveIntensity = 0.3 + o.bounce * 2.8;
+    } else if (o.bounce !== 0) {
+      o.bounce = 0;
+      o.mesh.scale.setScalar(1);
+      o.mat.emissiveIntensity = 0.3;
+    }
+  }
+
+  // ---- gift lids ----
+  for (const g of gifts) {
+    const u = g.userData;
+    const target = u.open ? 1 : 0;
+    u.lidT += (target - u.lidT) * Math.min(1, dt * 8);
+    if (Math.abs(target - u.lidT) < 0.001) u.lidT = target;
+    const e = 1 - Math.pow(1 - u.lidT, 3);
+    u.lid.position.y = u.lidY + e * 0.42;
+    u.lid.rotation.z = e * 0.6;
+    u.lid.rotation.x = e * -0.25;
+  }
+
+  // ---- particles & sky ----
+  updateSnow(dt, t, energy);
+  updateConfetti(dt);
+  bgStars.rotation.y = t * 0.006;
+  bgStars.material.opacity = 0.78 + 0.1 * Math.sin(t * 0.8);
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
