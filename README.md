@@ -72,16 +72,17 @@ A combined main card plus three single-theme concept demos live in [`cny/`](./cn
 | `cny/theme-2-dragon.html` | **Dragon & Pearl** — 40-segment golden dragon chasing a glowing pearl | Move mouse / drag to lead the pearl, dragon flows behind; click (or `Space`) to roar with golden sparks + gong |
 | `cny/theme-3-fireworks.html` | **Fireworks & 福** — hanging 福 sign over a pagoda skyline with idle fireworks | Click the sky to launch a rocket (sphere / ring / willow shells); click the 福 to flip it upside down ("福到啦!") with a gong + gold burst |
 
-All three use the same conventions as the Christmas card: single HTML file, Three.js r169 from CDN, Web Audio synth (gongs/bells/pops; the street card has no background drone, the other two keep a quiet pad), starts audio on first gesture, and a "← All themes" link back to `cny/index.html`.
+All three use the same conventions as the Christmas card: single HTML file, Three.js r169 from CDN, Web Audio synth (gongs/bells/pops; the street card's background is a recording embedded in the HTML, the other two keep a quiet pad), starts audio on first gesture, and a "← All themes" link back to `cny/index.html`.
 
 ### Street card music
 
-The combined street card plays the score from `Capture.PNG` — a 3/4 tune in **E♭ major** at **♩ = 120**, starting at the last bar of the first line (bar 6) through the end of line 3 (bars 6–18, 13 bars = 19.5 s), looped. It is synthesised with Web Audio and no background drone or percussion:
+The combined street card embeds the actual recording `cny/newyear.m4a` directly in `cny/street.html` as a base64 data URI (`<audio id="bgm">`, ~558 KB file → ~743 KB base64), so the page is still a single self-contained HTML file. No separate request or external asset is needed.
 
-- **Melody**: plucked string timbre (triangle fundamental + short sine partials), echo send. Runs "do do do sol | mi mi mi do | do mi sol sol | fa mi re~" etc. exactly as written
-- **Accompaniment**: "oom-pah-pah" per bar — bass root on beat 1 (E♭2 / B♭1), three-note chord voicing on beats 2 and 3 (E♭3–G3–B♭3 for E♭ chords, D3–F3–B♭3 for B♭ chords)
-- **Ending**: last bar is a single E♭ bass + F melody quarter note, then two beats rest before looping
-- Starts on first gesture (or immediately if autoplay is allowed), loops seamlessly, recovers if the tab was hidden; click sounds (bells, gong, firework pops) layer on top
-- To edit: `MELODY`, `BAR_CHORDS`, `CHORD_VOICING`, `BASS_ROOT`, `TUNE_BEAT` in the audio section of `cny/street.html`
+- **Playback**: starts at **0:10** (the section the card is based on), plays to the end (91.4 s), then loops back to 0:10; fades in over 0.6 s; volume 0.8
+- **Autoplay**: tries to start immediately; if the browser blocks autoplay it starts on the first click/tap/key, like the synth sounds
+- **Fallback**: if the recording can't be decoded (e.g. no AAC support), the card automatically falls back to the synthesised score loop (below), so music never disappears
+- **Synth fallback score**: a 3/4 tune in **E♭ major** at **♩ = 120**, bars 6–18 (starting at the last bar of the first line of `Capture.PNG`, 13 bars = 19.5 s): plucked-string melody, "oom-pah-pah" bass root + three-note chord voicings, echo send
+- **Click SFX** still come from Web Audio on top of the recording: lantern bell chimes, gong on the 福, firework pops/whooshes
+- To tweak: `BGM_START` / `BGM_VOL` for the recording; `MELODY`, `BAR_CHORDS`, `CHORD_VOICING`, `BASS_ROOT`, `TUNE_BEAT` for the fallback tune
 
 > Note: 2026 is the Year of the Horse — the Dragon theme uses the dragon as a classic Lunar New Year symbol rather than the zodiac animal, easy to swap if you'd prefer a horse.
