@@ -1734,7 +1734,7 @@ const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const TUNE_BEAT = 0.5;             // quarter note = 120 bpm
 const TUNE_BAR = 3 * TUNE_BEAT;    // 3/4 -> 1.5 s per bar
 const TUNE_LOOP = 13 * TUNE_BAR;   // 13 bars (39 beats, 19.5 s)
-const MUSIC_VOL = 0.45;
+const MUSIC_VOL = 0.22;
 
 // [midi note, beats]; midi 0 = rest. E♭ major: E♭=75, F=77, G=79, A♭=80, B♭=82, D=74, B♭4=70
 const MELODY = [
@@ -1918,7 +1918,7 @@ function startSynthMusic() {
 
 /* ---------- embedded background recording (cny/newyear.m4a), starts at 0:10 ---------- */
 const BGM_START = 10;
-const BGM_VOL = 0.4;
+const BGM_VOL = 0.2;
 let bgmEl = null;
 let bgmOn = false;
 let bgmUsingFallback = false;

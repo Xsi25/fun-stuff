@@ -78,7 +78,7 @@ All three use the same conventions as the Christmas card: single HTML file, Thre
 
 The combined street card embeds the actual recording `cny/newyear.m4a` directly in `cny/street.html` as a base64 data URI (`<audio id="bgm">`, ~558 KB file → ~743 KB base64), so the page is still a single self-contained HTML file. No separate request or external asset is needed.
 
-- **Playback**: starts at **0:10** (the section the card is based on), plays to the end (91.4 s), then loops back to 0:10; fades in over 0.6 s; volume 0.4 (comfortably quiet)
+- **Playback**: starts at **0:10** (the section the card is based on), plays to the end (91.4 s), then loops back to 0:10; fades in over 0.6 s; volume 0.2 (quiet)
 - **Autoplay**: tries to start immediately; if the browser blocks autoplay it starts on the first click/tap/key, like the synth sounds
 - **Fallback**: if the recording can't be decoded (e.g. no AAC support), the card automatically falls back to the synthesised score loop (below), so music never disappears
 - **Synth fallback score**: a 3/4 tune in **E♭ major** at **♩ = 120**, bars 6–18 (starting at the last bar of the first line of `Capture.PNG`, 13 bars = 19.5 s): plucked-string melody, "oom-pah-pah" bass root + three-note chord voicings, echo send
