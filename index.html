@@ -26,6 +26,18 @@
     display: flex; flex-direction: column; justify-content: space-between; align-items: center;
     padding: clamp(12px, 2.6vh, 30px) 16px clamp(12px, 2.4vh, 26px);
   }
+  /* Portrait / narrow screens: pin the text right above and below the globe
+     (positions are set from the projected globe bounds in JS). */
+  .overlay.framed { display: block; padding: 0 16px; }
+  .overlay.framed .greeting {
+    position: absolute; left: 16px; right: 16px;
+    /* place the greeting's bottom edge 10px above the top of the globe */
+    bottom: calc(100% - var(--globe-top, 40vh) + 10px);
+  }
+  .overlay.framed .footer {
+    position: absolute; left: 16px; right: 16px;
+    top: calc(var(--globe-bottom, 78vh) + 10px);
+  }
   .greeting { text-align: center; }
   .greeting h1 {
     margin: 0; line-height: 1.05; font-weight: 400;
@@ -185,21 +197,44 @@ controls.autoRotate = true;
 controls.autoRotateSpeed = 0.55;
 controls.update();
 
+const BASE_FOV = 40;
+const BASE_DISTANCE = camera.position.distanceTo(controls.target);
+const CAM_OFFSET_DIR = camera.position.clone().sub(controls.target).normalize();
+const FIT_RADIUS = 5.0;        // globe + pedestal half-extent, with a little margin
+const PORTRAIT_FIT = 0.82;     // fraction of the half-width the globe should occupy
+
+let isPortrait = false;
+
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   const aspect = w / h;
-  const baseFov = 40;
-  // On portrait screens, widen the vertical FOV so the globe still fits horizontally.
-  camera.fov = aspect < 1
-    ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) / Math.max(aspect, 0.45)))
-    : baseFov;
+  isPortrait = aspect < 0.82;
+
+  camera.fov = BASE_FOV;
   camera.aspect = aspect;
   camera.updateProjectionMatrix();
+
+  // Portrait: instead of widening the FOV (which makes the globe tiny and the text
+  // hug the screen edges), keep the FOV and pull the camera back so the globe fits
+  // the screen width. Landscape keeps the original distance.
+  let distance = BASE_DISTANCE;
+  if (isPortrait) {
+    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2));
+    const tanHalfH = tanHalfV * aspect;
+    distance = Math.max(BASE_DISTANCE, FIT_RADIUS / (PORTRAIT_FIT * tanHalfH));
+  }
+  controls.maxDistance = Math.max(27, distance * 1.25);
+  const cur = camera.position.distanceTo(controls.target);
+  if (isPortrait || cur > 27) {
+    camera.position.copy(controls.target).addScaledVector(CAM_OFFSET_DIR, distance);
+    controls.update();
+  }
+
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  overlay.classList.toggle('framed', isPortrait);
 }
 window.addEventListener('resize', onResize);
-onResize();
 
 /* ============================================================
    Lights
@@ -1145,6 +1180,8 @@ window.addEventListener('keydown', (e) => {
 });
 
 /* ---------- overlay UI ---------- */
+const overlay = document.querySelector('.overlay');
+onResize();
 // The recipient name is read from the filename, e.g. "Dear Emma.html" -> "Emma",
 // "Merry Christmas Emma.html" -> "Emma", "Emma - Christmas card.html" -> "Emma".
 function recipientFromFilename() {
@@ -1167,6 +1204,31 @@ if (recipient) document.title = 'Merry Christmas, ' + recipient + '!';
    ============================================================ */
 const clock = new THREE.Clock();
 let t = 0;
+
+const _proj = new THREE.Vector3();
+const _baseRing = [];
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2;
+  _baseRing.push(new THREE.Vector3(Math.cos(a) * 3.7, 0.1, Math.sin(a) * 3.7));
+}
+function updateOverlayFraming() {
+  if (!isPortrait) return;
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.updateMatrixWorld();
+  // top of the glass (plus the floating star above it)
+  _proj.set(0, GLOBE_Y + GLOBE_R + 0.25, 0).project(camera);
+  let topY = (-_proj.y * 0.5 + 0.5) * h;
+  // lowest point of the pedestal rim
+  let bottomY = topY;
+  for (const p of _baseRing) {
+    _proj.copy(p).project(camera);
+    bottomY = Math.max(bottomY, (-_proj.y * 0.5 + 0.5) * h);
+  }
+  const top = clamp(topY, 0, h);
+  const bottom = clamp(bottomY, 0, h);
+  overlay.style.setProperty('--globe-top', top.toFixed(1) + 'px');
+  overlay.style.setProperty('--globe-bottom', bottom.toFixed(1) + 'px');
+}
 
 function animate() {
   requestAnimationFrame(animate);
@@ -1249,6 +1311,7 @@ function animate() {
   bgStars.material.opacity = 0.78 + 0.1 * Math.sin(t * 0.8);
 
   controls.update();
+  updateOverlayFraming();
   renderer.render(scene, camera);
 }
 

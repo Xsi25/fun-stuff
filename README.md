@@ -49,6 +49,11 @@ Prefixes like `Dear`, `To`, `Merry Christmas` and suffixes like `Christmas card`
 
 The sign-off is plain HTML in the card file: `<p class="from">From Hao and Maggie</p>`.
 
+## Layout
+
+- Landscape / desktop: title at the top, globe in the middle, hint badge at the bottom.
+- Portrait phones: the camera pulls back so the globe fits the screen width, and the title / hint badge are pinned right above and below the globe (so nothing hugs or gets clipped by the screen edges).
+
 ## Notes
 
 - Everything (geometry, materials, textures, snow particles, confetti, audio) is generated in code — no assets.
