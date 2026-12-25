@@ -353,6 +353,49 @@ function coupletTexture(text) {
   });
 }
 
+// vertical projecting shop sign (like the tall signs down the street)
+function verticalSignTexture(text, style = 'white') {
+  return makeTextTexture(192, 704, (ctx, w, h) => {
+    let bg, fg, border;
+    if (style === 'white') { bg = '#f2ecdc'; fg = '#1f7a4d'; border = '#b5342c'; }
+    else if (style === 'red') { bg = '#b3251c'; fg = '#ffe28a'; border = '#e9b64c'; }
+    else { bg = '#f0c040'; fg = '#8f1a14'; border = '#5a3410'; }
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = border; ctx.lineWidth = 12; ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 3; ctx.strokeRect(22, 22, w - 44, h - 44);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = fg;
+    const chars = [...text];
+    const step = (h - 70) / chars.length;
+    const fs = Math.min(116, step * 0.9);
+    ctx.font = 'bold ' + fs + 'px ' + FONT_CN;
+    chars.forEach((ch, i) => ctx.fillText(ch, w / 2, 35 + step * (i + 0.5)));
+  });
+}
+
+// striped canvas awning
+function awningTexture(a, b) {
+  return makeTexture(256, 64, (ctx, w, h) => {
+    ctx.fillStyle = a; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = b;
+    const n = 8, sw = w / n;
+    for (let i = 0; i < n; i += 2) ctx.fillRect(i * sw, 0, sw, h);
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,255,255,0.12)');
+    g.addColorStop(1, 'rgba(0,0,0,0.28)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+}
+
+// corrugated roller shutter
+const shutterTex = makeTexture(128, 256, (ctx, w, h) => {
+  ctx.fillStyle = '#5c6470'; ctx.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 12) {
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(0, y, w, 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(0, y + 8, w, 4);
+  }
+});
+
 /* ============================================================
    Renderer / scene / camera
    ============================================================ */
@@ -366,13 +409,13 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = makeTexture(512, 512, (ctx, w, h) => {
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#05060f');
-  g.addColorStop(0.42, '#0c1228');
-  g.addColorStop(0.72, '#1c1a3c');
-  g.addColorStop(1, '#2e1a2a');
+  g.addColorStop(0, '#04081a');
+  g.addColorStop(0.4, '#0b1636');
+  g.addColorStop(0.72, '#1d2c5e');
+  g.addColorStop(1, '#3b4a7e');
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 });
-scene.fog = new THREE.FogExp2(0x0b0c1e, 0.0075);
+scene.fog = new THREE.FogExp2(0x131d3e, 0.0068);
 
 const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 260);
 camera.position.set(0, 3.1, 12.6);
@@ -398,8 +441,8 @@ onResize();
 /* ============================================================
    Lights
    ============================================================ */
-scene.add(new THREE.HemisphereLight(0x6a79c8, 0x2a1018, 0.62));
-const moonLight = new THREE.DirectionalLight(0xbfd0ff, 0.85);
+scene.add(new THREE.HemisphereLight(0x8ea2f0, 0x2a1420, 0.85));
+const moonLight = new THREE.DirectionalLight(0xbcd0ff, 0.95);
 moonLight.position.set(-6, 14, 9);
 scene.add(moonLight);
 
@@ -407,7 +450,7 @@ scene.add(moonLight);
    Sky: stars + moon
    ============================================================ */
 const stars = (() => {
-  const N = 520;
+  const N = 240;
   const pos = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     const r = rand(60, 110);
@@ -421,8 +464,8 @@ const stars = (() => {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({
-    size: 0.4, map: softDotTex, transparent: true, opacity: 0.82,
-    depthWrite: false, color: 0xffe9c9, toneMapped: false, sizeAttenuation: true, fog: false,
+    size: 0.34, map: softDotTex, transparent: true, opacity: 0.55,
+    depthWrite: false, color: 0xfff0d8, toneMapped: false, sizeAttenuation: true, fog: false,
   });
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false;
@@ -599,137 +642,312 @@ streetLight3.position.set(0, 3.4, -7.8);
 scene.add(streetLight3);
 
 /* ============================================================
-   Shops along both sides of the street
+   Shops along both sides of the street — deliberately varied
+   (heights, wall colours, roofs, fronts, awnings; only a few signs)
    ============================================================ */
-const shopDims = [4.8, 4.3, 5.0, 4.5];
-const shopHeights = [3.7, 4.25, 3.55, 4.1];
-const leftSigns = ['\u8336', '\u9762', '\u9152', '\u70B9\u5FC3'];        // 茶 面 酒 点心
-const rightSigns = ['\u9963\u5B50', '\u7CD6', '\u706F\u7B3C', '\u5E74\u8D27']; // 饺子 糖 灯笼 年货
-const leftCouplets = ['\u5E73\u5B89\u559C\u4E50', '\u4E07\u8C61\u66F4\u65B0', '\u798F\u6EE1\u4EBA\u95F4', '\u5C81\u5C81\u5E73\u5B89'];
-const rightCouplets = ['\u4E07\u4E8B\u5982\u610F', '\u6625\u98CE\u9001\u6696', '\u5409\u7965\u5982\u610F', '\u5E74\u5E74\u6709\u4F59'];
-
-const C_START = 10.6;      // z where the first shop starts (nearest the camera)
-const shopLen = shopDims.reduce((a, b) => a + b, 0);
-
-let cursorZ = C_START;
-for (let i = 0; i < shopDims.length; i++) {
-  const width = shopDims[i];
-  const zCenter = cursorZ - width / 2;
-  cursorZ -= width;
-  for (const side of [-1, 1]) {
-    buildShop(side, zCenter, width, shopHeights[i], side < 0 ? leftSigns[i] : rightSigns[i], side < 0 ? leftCouplets[i] : rightCouplets[i], i);
-  }
+const wallPalette = {
+  red: 0xa54a3b, cream: 0xd6c4a3, ochre: 0xc48a4e, grey: 0x8d8b96,
+  teal: 0x5b7d77, timber: 0x6b4630, white: 0xe2d6c1,
+};
+const wallMats = {};
+for (const k in wallPalette) {
+  wallMats[k] = new THREE.MeshStandardMaterial({ color: wallPalette[k], roughness: 0.92 });
 }
 
-function buildShop(side, zCenter, width, height, signText, coupletText, idx) {
+const shopConfigs = {
+  left: [
+    // open timber shop with an orange awning, balcony above, tall yellow sign
+    { w: 4.3, h: 6.3, wall: 'timber', roof: 'tile', front: 'open', awning: ['#e8641c', '#f3d9a8'],
+      upper: 2, upperGlow: 'warm', balcony: true,
+      sign: { type: 'vertical', text: '\u91D1\u9F8D\u9152\u5BB6', style: 'gold', y: 4.0, z: -1.9 }, // 金龍酒家
+      lanterns: 0 },
+    // weathered red single storey, wooden front, one board sign
+    { w: 4.2, h: 4.5, wall: 'red', roof: 'tile', front: 'wood', awning: null, upper: 0,
+      sign: { type: 'board', text: '\u8336', style: 'wood' }, lanterns: 1 }, // 茶
+    // cream noodle shop with a red striped awning and wide open front
+    { w: 5.0, h: 3.9, wall: 'cream', roof: 'tile', front: 'open', awning: ['#c73a2a', '#f3e2c0'],
+      upper: 0, sign: { type: 'board', text: '\u9EBA', style: 'red' }, lanterns: 2 }, // 麵
+    // grey brick two-storey with shutters and a half-drawn roller shutter
+    { w: 4.5, h: 5.9, wall: 'grey', roof: 'flat', front: 'shutter', awning: null,
+      upper: 3, upperGlow: 'dim', balcony: false, sign: null, lanterns: 1, lanternY: 3.5 },
+  ],
+  right: [
+    // bright white shop with a big glowing window and a white/green tall sign
+    { w: 4.2, h: 6.0, wall: 'white', roof: 'flat', front: 'open', awning: null,
+      upper: 3, upperGlow: 'warm', balcony: false,
+      sign: { type: 'vertical', text: '\u540C\u767C\u672C\u9928', style: 'white', y: 3.85, z: -2.0 }, // 同發本館
+      lanterns: 0 },
+    // ochre dumpling shop with a green awning and board sign
+    { w: 4.2, h: 4.0, wall: 'ochre', roof: 'tile', front: 'wood', awning: ['#2f6b4f', '#efe6cf'],
+      upper: 0, sign: { type: 'board', text: '\u9903\u5B50', style: 'wood' }, lanterns: 1 }, // 餃子
+    // teal two-storey with balcony, open front, no sign
+    { w: 5.0, h: 6.2, wall: 'teal', roof: 'tile', front: 'open', awning: null,
+      upper: 2, upperGlow: 'warm', balcony: true, sign: null, lanterns: 2 },
+    // red single storey, half-shuttered, small board sign
+    { w: 4.7, h: 4.3, wall: 'red', roof: 'tile', front: 'shutter', awning: null, upper: 0,
+      sign: { type: 'board', text: '\u5E74\u8CA8', style: 'red' }, lanterns: 1 }, // 年貨
+  ],
+};
+
+const C_START = 10.6;      // z where the first shop starts (nearest the camera)
+
+for (const side of [-1, 1]) {
+  const list = side < 0 ? shopConfigs.left : shopConfigs.right;
+  let cursorZ = C_START;
+  list.forEach((cfg, idx) => {
+    const zCenter = cursorZ - cfg.w / 2;
+    cursorZ -= cfg.w;
+    buildShop(side, zCenter, idx, cfg);
+  });
+}
+
+function buildShop(side, zCenter, idx, cfg) {
   const grp = new THREE.Group();
   scene.add(grp);
 
   const frontX = side * STREET_HALF;
   const depth = 3.6;
-  const cx = side * (STREET_HALF + depth / 2);     // body centre x
+  const cx = side * (STREET_HALF + depth / 2);
+  const w = cfg.w, h = cfg.h;
+  const faceRot = side < 0 ? Math.PI / 2 : -Math.PI / 2;   // plane rotation to face the street
 
   // ---- walls ----
-  const body = new THREE.Mesh(new THREE.BoxGeometry(depth, height, width), plasterMat);
-  body.position.set(cx, height / 2, zCenter);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(depth, h, w), wallMats[cfg.wall]);
+  body.position.set(cx, h / 2, zCenter);
   grp.add(body);
 
-  // wooden shop-front panel along the bottom
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, width * 0.94), woodMat);
-  panel.position.set(frontX - side * 0.0 + side * 0.07, 0.52, zCenter);
-  grp.add(panel);
-
-  // stone step
-  const step = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, width * 0.98), stoneMat);
-  step.position.set(frontX - side * 0.22, 0.08, zCenter);
+  // small stone step in front of every shop
+  const step = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, w * 0.96), stoneMat);
+  step.position.set(frontX - side * 0.18, 0.07, zCenter);
   grp.add(step);
 
-  // ---- roof (prism, ridge runs along the street) ----
-  const roofW = depth + 1.25;
-  const roof = new THREE.Mesh(prismRoof(roofW, width + 0.5, 1.15), roofMat);
-  roof.position.set(frontX + side * (depth / 2 - 0.28), height, zCenter);
-  grp.add(roof);
-
-  // ridge beam + upturned finials at both ends
-  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, width + 0.62), darkWoodMat);
-  ridge.position.set(roof.position.x, height + 1.12, zCenter);
-  grp.add(ridge);
-  for (const zEnd of [-1, 1]) {
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 6), goldMat);
-    fin.position.set(roof.position.x, height + 1.28, zCenter + zEnd * (width / 2 + 0.36));
-    fin.rotation.x = zEnd * -0.55;
-    grp.add(fin);
-    // eave corner tips
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 6), darkWoodMat);
-    tip.position.set(frontX - side * 0.62, height + 0.1, zCenter + zEnd * (width / 2 + 0.28));
-    tip.rotation.x = zEnd * -0.8;
-    tip.rotation.z = side * 0.5;
-    grp.add(tip);
+  // ---- roof: tiled prism or flat parapet ----
+  if (cfg.roof === 'tile') {
+    const roofW = depth + 1.25;
+    const roof = new THREE.Mesh(prismRoof(roofW, w + 0.5, 1.1), roofMat);
+    roof.position.set(frontX + side * (depth / 2 - 0.28), h, zCenter);
+    grp.add(roof);
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, w + 0.62), darkWoodMat);
+    ridge.position.set(roof.position.x, h + 1.07, zCenter);
+    grp.add(ridge);
+    for (const zEnd of [-1, 1]) {
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.48, 6), goldMat);
+      fin.position.set(roof.position.x, h + 1.24, zCenter + zEnd * (w / 2 + 0.36));
+      fin.rotation.x = zEnd * -0.55;
+      grp.add(fin);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 6), darkWoodMat);
+      tip.position.set(frontX - side * 0.62, h + 0.1, zCenter + zEnd * (w / 2 + 0.28));
+      tip.rotation.x = zEnd * -0.8;
+      tip.rotation.z = side * 0.5;
+      grp.add(tip);
+    }
+  } else {
+    // flat roof with parapet walls and a cornice
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(depth + 0.25, 0.16, w + 0.16), stoneMat);
+    slab.position.set(cx, h + 0.08, zCenter);
+    grp.add(slab);
+    const frontParapet = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.55, w + 0.16), wallMats[cfg.wall]);
+    frontParapet.position.set(frontX - side * 0.04, h + 0.36, zCenter);
+    grp.add(frontParapet);
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, w + 0.34), stoneMat);
+    cornice.position.set(frontX - side * 0.06, h - 0.02, zCenter);
+    grp.add(cornice);
   }
 
-  // ---- door (centre, warm glow) ----
-  const doorW = Math.min(1.15, width * 0.26), doorH = 2.0;
-  const doorMat = new THREE.MeshBasicMaterial({ map: windowTex, toneMapped: true, color: 0xffe4b0 });
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(doorW, doorH), doorMat);
-  door.position.set(frontX - side * 0.02, 1.0 + 0.1, zCenter);
-  door.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-  grp.add(door);
-  // door frame
-  const frameMat = darkWoodMat;
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, doorW + 0.36), frameMat);
-  lintel.position.set(frontX - side * 0.03, doorH + 0.16, zCenter);
-  grp.add(lintel);
-  for (const zs of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, doorH + 0.12, 0.16), frameMat);
-    post.position.set(frontX - side * 0.03, (doorH + 0.12) / 2 + 0.08, zCenter + zs * (doorW / 2 + 0.12));
-    grp.add(post);
+  // ============ ground floor front ============
+  const warmDoor = new THREE.MeshBasicMaterial({ map: windowTex, toneMapped: true, color: 0xffe4b0 });
+  const warmWindow = new THREE.MeshBasicMaterial({ map: windowTex, toneMapped: true, color: 0xffd79a });
+
+  const addPlane = (matl, pw, ph, py, pz, xOff = 0.02) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), matl);
+    m.position.set(frontX - side * xOff, py, pz);
+    m.rotation.y = faceRot;
+    grp.add(m);
+    return m;
+  };
+  const addFrame = (fw, fh, fy, fz, xOff = 0.06) => {
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, fw + 0.28), darkWoodMat);
+    top.position.set(frontX - side * xOff, fy + fh / 2 + 0.07, fz);
+    grp.add(top);
+    const bot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, fw + 0.28), darkWoodMat);
+    bot.position.set(frontX - side * xOff, fy - fh / 2 - 0.06, fz);
+    grp.add(bot);
+    for (const zs of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, fh + 0.1, 0.14), darkWoodMat);
+      post.position.set(frontX - side * xOff, fy, fz + zs * (fw / 2 + 0.07));
+      grp.add(post);
+    }
+  };
+
+  if (cfg.front === 'open') {
+    // wide glowing shop window + warm doorway
+    const doorW = 0.98, doorH = 2.02;
+    const winW = Math.min(w * 0.46, 2.05), winH = 1.5, winY = 1.62;
+    const doorZ = zCenter + w * 0.27;
+    const winZ = zCenter - w * 0.13;
+    addPlane(warmWindow, winW, winH, winY, winZ);
+    // panelled stall under the window
+    const stall = new THREE.Mesh(new THREE.BoxGeometry(0.14, winY - winH / 2, winW + 0.2), woodMat);
+    stall.position.set(frontX - side * 0.05, (winY - winH / 2) / 2, winZ);
+    grp.add(stall);
+    addFrame(winW, winH, winY, winZ);
+    addPlane(warmDoor, doorW, doorH, doorH / 2 + 0.1, doorZ);
+    addFrame(doorW, doorH, doorH / 2 + 0.1, doorZ);
+    // a few warm goods boxes on the stall
+    for (let k = 0; k < 3; k++) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.34), k % 2 ? redPillarMat : goldMat);
+      box.position.set(frontX - side * 0.2, 0.88, winZ - winW * 0.3 + k * winW * 0.3);
+      grp.add(box);
+    }
+  } else if (cfg.front === 'wood') {
+    // traditional timber front: panel + door + one lattice window
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, w * 0.94), woodMat);
+    panel.position.set(frontX - side * 0.06, 0.5, zCenter);
+    grp.add(panel);
+    const doorW = 1.05, doorH = 2.02;
+    const doorZ = zCenter + w * 0.2;
+    addPlane(warmDoor, doorW, doorH, doorH / 2 + 0.1, doorZ);
+    addFrame(doorW, doorH, doorH / 2 + 0.1, doorZ);
+    const winW = Math.min(w * 0.27, 1.3), winH = 1.3, winZ = zCenter - w * 0.22;
+    addPlane(warmWindow, winW, winH, 1.78, winZ);
+    addFrame(winW, winH, 1.78, winZ);
+  } else {
+    // roller shutter pulled halfway down over a still-glowing interior
+    const shW = Math.min(w * 0.56, 2.5), shZ = zCenter - w * 0.13;
+    addPlane(warmWindow, shW, 1.72, 0.5 + 0.86, shZ, 0.015);   // glow behind
+    const shutter = new THREE.Mesh(new THREE.PlaneGeometry(shW, 1.74),
+      new THREE.MeshStandardMaterial({ map: shutterTex, roughness: 0.7, metalness: 0.35 }));
+    shutter.position.set(frontX - side * 0.06, 2.56 - 0.87, shZ);
+    shutter.rotation.y = faceRot;
+    grp.add(shutter);
+    const roll = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, shW + 0.16), stoneMat);
+    roll.position.set(frontX - side * 0.1, 2.58, shZ);
+    grp.add(roll);
+    // side door
+    const doorW = 0.86, doorH = 1.98;
+    const doorZ = zCenter + w * 0.32;
+    addPlane(warmDoor, doorW, doorH, doorH / 2 + 0.1, doorZ);
+    addFrame(doorW, doorH, doorH / 2 + 0.1, doorZ);
   }
 
-  // ---- windows flanking the door ----
-  const winW = Math.min(1.35, width * 0.27), winH = 1.35;
-  const winMat = new THREE.MeshBasicMaterial({ map: windowTex, toneMapped: true, color: 0xffdca0 });
-  for (const zs of [-1, 1]) {
-    if (width < 4.45 && zs === 1) continue;
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), winMat);
-    win.position.set(frontX - side * 0.015, 1.75, zCenter + zs * (width * 0.31));
-    win.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-    grp.add(win);
-    const wL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, winW + 0.2), darkWoodMat);
-    wL.position.set(frontX - side * 0.03, 1.75 + winH / 2 + 0.05, win.position.z);
-    grp.add(wL);
-    const wS = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, winW + 0.2), darkWoodMat);
-    wS.position.set(frontX - side * 0.03, 1.75 - winH / 2 - 0.05, win.position.z);
-    grp.add(wS);
+  // ---- canvas awning (only on some shops) ----
+  if (cfg.awning) {
+    const aw = new THREE.Mesh(
+      new THREE.BoxGeometry(1.25, 0.05, w * 0.86),
+      new THREE.MeshStandardMaterial({ map: awningTexture(cfg.awning[0], cfg.awning[1]), roughness: 0.85, side: THREE.DoubleSide })
+    );
+    aw.position.set(frontX - side * 0.5, 2.84, zCenter);
+    aw.rotation.z = side * 0.34;
+    grp.add(aw);
+    // valance hanging from the outer edge
+    const val = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 0.2, w * 0.86),
+      new THREE.MeshStandardMaterial({ map: awningTexture(cfg.awning[0], cfg.awning[1]), roughness: 0.85, side: THREE.DoubleSide })
+    );
+    val.position.set(frontX - side * 1.06, 2.55, zCenter);
+    grp.add(val);
   }
 
-  // ---- signboard above the door ----
-  const signW = Math.min(width * 0.62, 2.7);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, signW + 0.16), darkWoodMat);
-  board.position.set(frontX - side * 0.12, height - 0.62, zCenter);
-  grp.add(board);
-  const signMat = new THREE.MeshBasicMaterial({ map: signTexture(signText, idx % 2 === 1), toneMapped: true });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, 0.6), signMat);
-  sign.position.set(frontX - side * 0.19, height - 0.62, zCenter);
-  sign.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-  grp.add(sign);
-
-  // ---- red couplets flanking the door ----
-  const cpMat = new THREE.MeshBasicMaterial({ map: coupletTexture(coupletText), toneMapped: true });
-  for (const zs of [-1, 1]) {
-    const cp = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 1.75), cpMat);
-    cp.position.set(frontX - side * 0.025, 1.45, zCenter + zs * (doorW / 2 + 0.42));
-    cp.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-    grp.add(cp);
+  // ============ upper floor ============
+  if (cfg.upper > 0) {
+    const winW = 0.8, winH = 1.08, winY = h - 2.35;
+    const upperMat = new THREE.MeshBasicMaterial({
+      map: windowTex, toneMapped: true,
+      color: cfg.upperGlow === 'warm' ? 0xffd9a0 : 0x3a4666,
+    });
+    const usable = w * 0.7;
+    for (let k = 0; k < cfg.upper; k++) {
+      const wz = cfg.upper === 1 ? zCenter : zCenter + ((k / (cfg.upper - 1)) - 0.5) * usable;
+      addPlane(upperMat, winW, winH, winY, wz, 0.02);
+      addFrame(winW, winH, winY, wz, 0.05);
+      // sill
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, winW + 0.32), stoneMat);
+      sill.position.set(frontX - side * 0.09, winY - winH / 2 - 0.12, wz);
+      grp.add(sill);
+      if (cfg.upperGlow === 'dim') {
+        // wooden shutters folded open beside the dark window
+        for (const zs of [-1, 1]) {
+          const sh = new THREE.Mesh(new THREE.BoxGeometry(0.06, winH + 0.06, 0.3), woodMat);
+          sh.position.set(frontX - side * 0.08, winY, wz + zs * (winW / 2 + 0.32));
+          grp.add(sh);
+        }
+      }
+    }
+    if (cfg.balcony) {
+      const by = 3.28;
+      const railX = frontX - side * 0.62;
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.1, w * 0.7), darkWoodMat);
+      slab.position.set(frontX - side * 0.3, by, zCenter);
+      grp.add(slab);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, w * 0.7), woodMat);
+      rail.position.set(railX, by + 0.58, zCenter);
+      grp.add(rail);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, w * 0.7), woodMat);
+      midRail.position.set(railX, by + 0.3, zCenter);
+      grp.add(midRail);
+      const n = 7;
+      for (let k = 0; k < n; k++) {
+        const z = zCenter + (k / (n - 1) - 0.5) * w * 0.68;
+        const bal = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.56, 0.035), woodMat);
+        bal.position.set(railX, by + 0.3, z);
+        grp.add(bal);
+      }
+      for (const zs of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.07), woodMat);
+        post.position.set(railX, by + 0.31, zCenter + zs * w * 0.35);
+        grp.add(post);
+      }
+    }
   }
 
-  // ---- eave lanterns (registered with the global lantern system) ----
-  // none on the first shop (it sits right next to the camera and would fill the screen)
-  if (idx === 0) return;
-  const lanternCount = (width > 4.6 && idx >= 2) ? 2 : 1;
-  const sc = idx === 1 ? 0.48 : 0.55;
-  for (let k = 0; k < lanternCount; k++) {
-    const z = zCenter + (lanternCount === 2 ? (k === 0 ? -width * 0.3 : width * 0.3) : -width * 0.22);
-    createLantern(side * (STREET_HALF - 0.72), height - 0.12, z, sc, 0.42, 3.0);
+  // ============ signs (only a few shops have them) ============
+  if (cfg.sign) {
+    if (cfg.sign.type === 'board') {
+      const signW = Math.min(w * 0.56, 2.3);
+      const signY = cfg.roof === 'tile' ? h - 0.72 : 2.9;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, signW + 0.16), darkWoodMat);
+      board.position.set(frontX - side * 0.1, signY, zCenter);
+      grp.add(board);
+      const isRed = cfg.sign.style === 'red';
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(signW, 0.52),
+        new THREE.MeshBasicMaterial({ map: signTexture(cfg.sign.text, isRed), toneMapped: true })
+      );
+      sign.position.set(frontX - side * 0.17, signY, zCenter);
+      sign.rotation.y = faceRot;
+      grp.add(sign);
+    } else {
+      // tall sign sticking out over the street, readable down the street
+      const sx = side * (STREET_HALF - 1.15);
+      const sy = cfg.sign.y ?? 4.2;
+      const sz = zCenter + (cfg.sign.z ?? 0.9);
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.62, 2.15),
+        new THREE.MeshBasicMaterial({ map: verticalSignTexture(cfg.sign.text, cfg.sign.style), side: THREE.DoubleSide, toneMapped: true })
+      );
+      plate.position.set(sx, sy, sz);
+      grp.add(plate);
+      // dark backing board so it reads as a solid sign from any angle
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 2.22, 0.06), darkWoodMat);
+      back.position.set(sx, sy, sz - 0.035);
+      grp.add(back);
+      // bracket arms to the wall
+      for (const yy of [sy + 0.85, sy - 0.85]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sx - frontX) + 0.1, 0.06, 0.06), darkWoodMat);
+        arm.position.set((sx + frontX) / 2, yy, sz - 0.02);
+        grp.add(arm);
+      }
+    }
+  }
+
+  // ============ eave lanterns ============
+  if (cfg.lanterns > 0) {
+    const attachY = cfg.lanternY ?? (cfg.roof === 'tile' ? h - 0.08 : 3.4);
+    const sc = idx === 0 ? 0.46 : 0.55;
+    for (let k = 0; k < cfg.lanterns; k++) {
+      const z = zCenter + (cfg.lanterns === 2 ? (k === 0 ? -w * 0.28 : w * 0.28) : -w * 0.2);
+      createLantern(side * (STREET_HALF - 0.74), attachY, z, sc, 0.42, 3.0);
+    }
   }
 }
 
@@ -1475,7 +1693,7 @@ function animate() {
   updateFireworks(dt, t);
   updateSparks(dt);
 
-  stars.material.opacity = 0.76 + 0.1 * Math.sin(t * 0.8);
+  stars.material.opacity = 0.5 + 0.1 * Math.sin(t * 0.8);
 
   renderer.render(scene, camera);
 }
