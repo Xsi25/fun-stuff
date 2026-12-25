@@ -72,6 +72,6 @@ A combined main card plus three single-theme concept demos live in [`cny/`](./cn
 | `cny/theme-2-dragon.html` | **Dragon & Pearl** — 40-segment golden dragon chasing a glowing pearl | Move mouse / drag to lead the pearl, dragon flows behind; click (or `Space`) to roar with golden sparks + gong |
 | `cny/theme-3-fireworks.html` | **Fireworks & 福** — hanging 福 sign over a pagoda skyline with idle fireworks | Click the sky to launch a rocket (sphere / ring / willow shells); click the 福 to flip it upside down ("福到啦!") with a gong + gold burst |
 
-All three use the same conventions as the Christmas card: single HTML file, Three.js r169 from CDN, Web Audio synth (quiet pad + gongs/bells/pops), starts audio on first gesture, and a "← All themes" link back to `cny/index.html`.
+All three use the same conventions as the Christmas card: single HTML file, Three.js r169 from CDN, Web Audio synth (gongs/bells/pops; the street card has no background drone, the other two keep a quiet pad), starts audio on first gesture, and a "← All themes" link back to `cny/index.html`.
 
 > Note: 2026 is the Year of the Horse — the Dragon theme uses the dragon as a classic Lunar New Year symbol rather than the zodiac animal, easy to swap if you'd prefer a horse.
