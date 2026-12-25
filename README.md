@@ -78,11 +78,12 @@ All three use the same conventions as the Christmas card: single HTML file, Thre
 
 The combined street card embeds the actual recording `cny/newyear.m4a` directly in `cny/street.html` as a base64 data URI (`<audio id="bgm">`, ~558 KB file → ~743 KB base64), so the page is still a single self-contained HTML file. No separate request or external asset is needed.
 
-- **Playback**: starts at **0:10** (the section the card is based on), plays to the end (91.4 s), then loops back to 0:10; fades in over 0.6 s; volume 0.8
+- **Playback**: starts at **0:10** (the section the card is based on), plays to the end (91.4 s), then loops back to 0:10; fades in over 0.6 s; volume 0.4 (comfortably quiet)
 - **Autoplay**: tries to start immediately; if the browser blocks autoplay it starts on the first click/tap/key, like the synth sounds
 - **Fallback**: if the recording can't be decoded (e.g. no AAC support), the card automatically falls back to the synthesised score loop (below), so music never disappears
 - **Synth fallback score**: a 3/4 tune in **E♭ major** at **♩ = 120**, bars 6–18 (starting at the last bar of the first line of `Capture.PNG`, 13 bars = 19.5 s): plucked-string melody, "oom-pah-pah" bass root + three-note chord voicings, echo send
 - **Click SFX** still come from Web Audio on top of the recording: lantern bell chimes, gong on the 福, firework pops/whooshes
+- **HUD & 福**: header shows just 新年快乐 + signature (no subtitle line); the 福 glow/light is steady (no pulsing) with a fixed draw order so it never flickers — it only brightens on hover or when flipped
 - To tweak: `BGM_START` / `BGM_VOL` for the recording; `MELODY`, `BAR_CHORDS`, `CHORD_VOICING`, `BASS_ROOT`, `TUNE_BEAT` for the fallback tune
 
 > Note: 2026 is the Year of the Horse — the Dragon theme uses the dragon as a classic Lunar New Year symbol rather than the zodiac animal, easy to swap if you'd prefer a horse.
