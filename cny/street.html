@@ -1724,38 +1724,48 @@ function makeNoise() {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 
-/* ---------- background loop: a festive melody in E♭ major ---------- */
+/* ---------- background loop: the score, in E♭ major, 3/4 ----------
+   Bars 6–18 (starting from the last bar of the first line), ♩ = 120.
+   Melody + bounced bass/chords, no percussion, matching Capture.PNG. */
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const TUNE_BEAT = 0.535;            // ~112 bpm
-const TUNE_LOOP = 64 * TUNE_BEAT;   // 16 bars of 4/4 (~34 s)
+const TUNE_BEAT = 0.5;             // quarter note = 120 bpm
+const TUNE_BAR = 3 * TUNE_BEAT;    // 3/4 -> 1.5 s per bar
+const TUNE_LOOP = 13 * TUNE_BAR;   // 13 bars (39 beats, 19.5 s)
 const MUSIC_VOL = 0.85;
 
-// [midi note, beats] — 16 bars, E♭ major with pentatonic flavour
+// [midi note, beats]; midi 0 = rest. E♭ major: E♭=75, F=77, G=79, A♭=80, B♭=82, D=74, B♭4=70
 const MELODY = [
-  // bars 1-4
-  [75, .5], [75, .5], [77, .5], [75, .5], [72, 1], [75, 1],
-  [77, .5], [79, .5], [77, .5], [75, .5], [72, 1.5], [67, .5],
-  [70, .5], [72, .5], [75, .5], [77, .5], [79, 1], [77, 1],
-  [75, .5], [72, .5], [70, .5], [67, .5], [75, 2],
-  // bars 5-8
-  [82, .5], [82, .5], [84, .5], [82, .5], [79, 1], [82, 1],
-  [82, .5], [79, .5], [77, .5], [79, .5], [82, 1], [79, 1],
-  [75, .5], [77, .5], [79, .5], [77, .5], [75, 1], [72, 1],
-  [70, .5], [72, .5], [75, .5], [72, .5], [75, 2],
-  // bars 9-12
-  [75, .5], [75, .5], [77, .5], [79, .5], [82, 1], [79, 1],
-  [77, .5], [79, .5], [82, .5], [79, .5], [77, 1], [75, 1],
-  [72, .5], [75, .5], [77, .5], [79, .5], [77, 1], [75, 1],
-  [72, .5], [70, .5], [72, .5], [75, .5], [77, 2],
-  // bars 13-16
-  [79, .5], [79, .5], [82, .5], [79, .5], [75, 1], [79, 1],
-  [77, .5], [79, .5], [77, .5], [75, .5], [72, 1], [75, 1],
-  [70, .5], [72, .5], [75, .5], [77, .5], [79, 1], [77, 1],
-  [75, 1], [72, 1], [75, 2],
+  // bar 6 (last bar of line 1): do do do sol
+  [75, .5], [75, .5], [75, 1], [70, 1],
+  // bar 7: mi mi mi do
+  [79, .5], [79, .5], [79, 1], [75, 1],
+  // bar 8: do mi sol sol
+  [75, .5], [79, .5], [82, 1], [82, 1],
+  // bar 9: fa mi re~
+  [80, .5], [79, .5], [77, 2],
+  // bar 10: re mi fa fa
+  [77, .5], [79, .5], [80, 1], [80, 1],
+  // bar 11: mi re mi do
+  [79, .5], [77, .5], [79, 1], [75, 1],
+  // bar 12: do mi re sol
+  [75, .5], [79, .5], [77, 1], [70, 1],
+  // bar 13: re fa mi~
+  [74, .5], [77, .5], [75, 2],
+  // bar 14: do do do sol
+  [75, .5], [75, .5], [75, 1], [70, 1],
+  // bar 15: mi mi mi do
+  [79, .5], [79, .5], [79, 1], [75, 1],
+  // bar 16: do mi sol sol
+  [75, .5], [79, .5], [82, 1], [82, 1],
+  // bar 17: fa mi re~
+  [80, .5], [79, .5], [77, 2],
+  // bar 18: re, then two quarter rests
+  [77, 1], [0, 2],
 ];
-const BAR_CHORDS = ['Eb', 'Eb', 'Bb', 'Eb', 'Ab', 'Bb', 'Eb', 'Eb', 'Eb', 'Bb', 'Bb', 'Eb', 'Ab', 'Bb', 'Eb', 'Eb'];
-const CHORD_VOICING = { Eb: [51, 58, 63], Ab: [56, 60, 63], Bb: [58, 62, 65] };
-const BASS_ROOT = { Eb: 39, Ab: 44, Bb: 46 };
+// one chord per bar (bars 6–18): E♭ E♭ E♭ B♭ B♭ E♭ B♭ E♭ E♭ E♭ E♭ B♭ E♭
+const BAR_CHORDS = ['Eb', 'Eb', 'Eb', 'Bb', 'Bb', 'Eb', 'Bb', 'Eb', 'Eb', 'Eb', 'Eb', 'Bb', 'Eb'];
+const CHORD_VOICING = { Eb: [51, 55, 58], Bb: [50, 53, 58] }; // E♭3 G3 B♭3 / D3 F3 B♭3
+const BASS_ROOT = { Eb: 39, Bb: 34 };                        // E♭2 / B♭1
 
 let musicGain = null;
 let musicBus = null;
@@ -1839,63 +1849,6 @@ function bassNote(midi, t0, beats, vol) {
   }
 }
 
-function noiseThrough(t0, dur, freq, q, vol, type, dest) {
-  const ctx = audioCtx;
-  const src = ctx.createBufferSource();
-  src.buffer = noiseBuf;
-  const f = ctx.createBiquadFilter();
-  f.type = type;
-  f.frequency.value = freq;
-  f.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(vol, t0);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(f);
-  f.connect(g);
-  g.connect(dest);
-  src.start(t0, Math.random() * 0.3, dur + 0.05);
-}
-
-// soft festive drum "dong"
-function drumDong(t0, vol) {
-  const ctx = audioCtx;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(135, t0);
-  osc.frequency.exponentialRampToValueAtTime(46, t0 + 0.2);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
-  osc.connect(g);
-  g.connect(musicBus);
-  osc.start(t0);
-  osc.stop(t0 + 0.35);
-  track(osc, t0 + 0.3);
-  noiseThrough(t0, 0.07, 220, 0.7, vol * 0.35, 'lowpass', musicBus);
-}
-
-// woodblock "tok"
-function woodblock(t0, vol) {
-  const ctx = audioCtx;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(900, t0);
-  osc.frequency.exponentialRampToValueAtTime(680, t0 + 0.05);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(vol, t0 + 0.003);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
-  osc.connect(g);
-  g.connect(musicBus);
-  osc.start(t0);
-  osc.stop(t0 + 0.12);
-  track(osc, t0 + 0.09);
-  noiseThrough(t0, 0.04, 1900, 1.2, vol * 0.5, 'bandpass', musicBus);
-}
-
-function shaker(t0, vol) { noiseThrough(t0, 0.055, 6500, 0.8, vol, 'highpass', musicBus); }
-
 function scheduleTune(t0) {
   const now = audioCtx.currentTime;
   tuneNodes = tuneNodes.filter((n) => n.end > now - 0.3);
@@ -1903,26 +1856,19 @@ function scheduleTune(t0) {
   // melody
   let beat = 0;
   for (const [midi, beats] of MELODY) {
-    pluck(midi, t0 + beat * TUNE_BEAT, beats, beats >= 1 ? 0.055 : 0.048);
+    if (midi) pluck(midi, t0 + beat * TUNE_BEAT, beats, beats >= 2 ? 0.062 : (beats >= 1 ? 0.056 : 0.048));
     beat += beats;
   }
-  // per-bar accompaniment: bass, plucked chords, drum / woodblock / shaker
+  // per-bar "oom-pah-pah": bass root on beat 1, chord voicing on beats 2 and 3
   BAR_CHORDS.forEach((name, bar) => {
-    const b0 = t0 + bar * 4 * TUNE_BEAT;
-    const root = BASS_ROOT[name];
-    bassNote(root, b0, 1.8, 0.07);
-    bassNote(root + (bar % 2 ? 7 : 12), b0 + 2.5 * TUNE_BEAT, 1.2, 0.038);
+    const b0 = t0 + bar * TUNE_BAR;
+    bassNote(BASS_ROOT[name], b0, 0.9, 0.085);
+    if (bar === BAR_CHORDS.length - 1) return; // final bar: two rests after the root
     const voic = CHORD_VOICING[name];
-    voic.forEach((m, i) => pluck(m, b0 + i * 0.045, 0.9, 0.016));
-    voic.slice(0, 2).forEach((m, i) => pluck(m, b0 + 2 * TUNE_BEAT + i * 0.04, 0.8, 0.011));
-
-    drumDong(b0, 0.08);
-    drumDong(b0 + 2.5 * TUNE_BEAT, 0.055);
-    woodblock(b0 + 1 * TUNE_BEAT, 0.048);
-    woodblock(b0 + 3 * TUNE_BEAT, 0.052);
-    shaker(b0 + 0.5 * TUNE_BEAT, 0.015);
-    shaker(b0 + 1.5 * TUNE_BEAT, 0.015);
-    shaker(b0 + 3.5 * TUNE_BEAT, 0.015);
+    for (const beatIdx of [1, 2]) {
+      const vol = beatIdx === 1 ? 0.015 : 0.0115;
+      voic.forEach((m, i) => pluck(m, b0 + beatIdx * TUNE_BEAT + i * 0.012, 0.72, vol));
+    }
   });
 }
 

@@ -76,12 +76,12 @@ All three use the same conventions as the Christmas card: single HTML file, Thre
 
 ### Street card music
 
-The combined street card plays a quiet looping festive tune inspired by the reference track (from ~0:10): 16 bars in **E♭ major** (the reference's key) with a pentatonic-flavoured melody, at ~112 BPM (~34 s per loop). It is synthesised with Web Audio and no background drone:
+The combined street card plays the score from `Capture.PNG` — a 3/4 tune in **E♭ major** at **♩ = 120**, starting at the last bar of the first line (bar 6) through the end of line 3 (bars 6–18, 13 bars = 19.5 s), looped. It is synthesised with Web Audio and no background drone or percussion:
 
-- **Lead**: plucked string timbre (triangle fundamental + short sine partials), echo send
-- **Bass & chords**: plucked bass on beats 1 and 3, small plucked chord voicings per bar (progression E♭ – E♭ – B♭ – E♭ / A♭ – B♭ – E♭…)
-- **Percussion**: soft festive drum "dong", woodblock "tok" on beats 2 & 4, faint offbeat shaker
+- **Melody**: plucked string timbre (triangle fundamental + short sine partials), echo send. Runs "do do do sol | mi mi mi do | do mi sol sol | fa mi re~" etc. exactly as written
+- **Accompaniment**: "oom-pah-pah" per bar — bass root on beat 1 (E♭2 / B♭1), three-note chord voicing on beats 2 and 3 (E♭3–G3–B♭3 for E♭ chords, D3–F3–B♭3 for B♭ chords)
+- **Ending**: last bar is a single E♭ bass + F melody quarter note, then two beats rest before looping
 - Starts on first gesture (or immediately if autoplay is allowed), loops seamlessly, recovers if the tab was hidden; click sounds (bells, gong, firework pops) layer on top
-- To edit: `MELODY`, `BAR_CHORDS`, `TUNE_BEAT` in the audio section of `cny/street.html`
+- To edit: `MELODY`, `BAR_CHORDS`, `CHORD_VOICING`, `BASS_ROOT`, `TUNE_BEAT` in the audio section of `cny/street.html`
 
 > Note: 2026 is the Year of the Horse — the Dragon theme uses the dragon as a classic Lunar New Year symbol rather than the zodiac animal, easy to swap if you'd prefer a horse.
