@@ -59,3 +59,18 @@ The sign-off is plain HTML in the card file: `<p class="from">From Hao and Maggi
 - Everything (geometry, materials, textures, snow particles, confetti, audio) is generated in code — no assets.
 - Three.js is pinned to `0.169.0` via an import map in the HTML file.
 - Tested in headless Chrome (WebGL2 / SwiftShader): no runtime errors; music loop and first-gesture start verified via Web Audio analyser output.
+
+
+## Chinese New Year theme demos (branch `develop`)
+
+Three self-contained concept demos live in [`cny/`](./cny/), with a chooser page at `cny/index.html`:
+
+| File | Theme | Interactions |
+| --- | --- | --- |
+| `cny/theme-1-lanterns.html` | **Lantern Street** — swaying red lanterns over a moonlit skyline | Click a lantern to swing it, make it glow & chime pentatonic notes; click empty sky to release a rising sky lantern; `Space` pokes a random lantern |
+| `cny/theme-2-dragon.html` | **Dragon & Pearl** — 40-segment golden dragon chasing a glowing pearl | Move mouse / drag to lead the pearl, dragon flows behind; click (or `Space`) to roar with golden sparks + gong |
+| `cny/theme-3-fireworks.html` | **Fireworks & 福** — hanging 福 sign over a pagoda skyline with idle fireworks | Click the sky to launch a rocket (sphere / ring / willow shells); click the 福 to flip it upside down ("福到啦!") with a gong + gold burst |
+
+All three use the same conventions as the Christmas card: single HTML file, Three.js r169 from CDN, Web Audio synth (quiet pad + gongs/bells/pops), starts audio on first gesture, and a "← All themes" link back to `cny/index.html`.
+
+> Note: 2026 is the Year of the Horse — the Dragon theme uses the dragon as a classic Lunar New Year symbol rather than the zodiac animal, easy to swap if you'd prefer a horse.

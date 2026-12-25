@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chinese New Year Card — 3 Theme Demos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: #f4ecd8;
+    font-family: 'Nunito', system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(255, 150, 70, .22), transparent 60%),
+      radial-gradient(900px 600px at 90% 110%, rgba(200, 40, 40, .25), transparent 60%),
+      #0b0a16;
+    padding: clamp(20px, 5vw, 56px) 20px 60px;
+  }
+  header { text-align: center; max-width: 760px; margin: 0 auto clamp(22px, 5vw, 46px); }
+  header h1 {
+    margin: 0; font-family: 'Ma Shan Zheng', 'KaiTi', serif; font-weight: 400;
+    font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05;
+    background: linear-gradient(180deg, #fffbe8, #ffd166 50%, #e8822b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 20px rgba(255, 140, 60, .45));
+  }
+  header p { margin: .5em 0 0; color: #d9c9ad; font-size: clamp(.85rem, 1.8vw, 1rem); letter-spacing: .04em; }
+  .grid {
+    display: grid; gap: clamp(16px, 2.4vw, 26px); max-width: 1120px; margin: 0 auto;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+  a.card {
+    display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: inherit;
+    background: rgba(22, 18, 40, .72); border: 1px solid rgba(255, 200, 110, .24); border-radius: 22px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .4);
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  a.card:hover, a.card:focus-visible {
+    transform: translateY(-5px); border-color: rgba(255, 200, 110, .75);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, .5), 0 0 30px rgba(255, 160, 70, .18);
+    outline: none;
+  }
+  .thumb { position: relative; height: 178px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .thumb .glyph {
+    font-family: 'Ma Shan Zheng', 'KaiTi', serif; font-size: 5.6rem; line-height: 1; color: #ffe2a0;
+    text-shadow: 0 0 26px rgba(255, 140, 60, .8), 0 3px 8px rgba(0, 0, 0, .6);
+    position: relative; z-index: 1;
+  }
+  .t1 { background: radial-gradient(circle at 25% 30%, #5a1b22, transparent 55%), radial-gradient(circle at 80% 70%, #7a3218, transparent 50%), linear-gradient(160deg, #141126, #2b1220); }
+  .t2 { background: radial-gradient(circle at 70% 25%, #3d2a10, transparent 52%), radial-gradient(circle at 20% 80%, #2a2450, transparent 55%), linear-gradient(160deg, #0d1024, #1d1733); }
+  .t3 { background: radial-gradient(circle at 30% 70%, #2c1b52, transparent 55%), radial-gradient(circle at 75% 25%, #5a1c2a, transparent 52%), linear-gradient(160deg, #0a0c1f, #1a1230); }
+  .thumb .dot { position: absolute; border-radius: 50%; filter: blur(1px); }
+  .body { padding: 18px 20px 20px; }
+  .body .kicker { font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: #e8b86a; opacity: .9; }
+  .body h2 { margin: .3em 0 .35em; font-size: 1.28rem; font-weight: 800; color: #fff6e2; }
+  .body p { margin: 0 0 .9em; font-size: .9rem; line-height: 1.5; color: #cbbfa9; }
+  .body .more { font-size: .82rem; font-weight: 700; color: #ffd166; letter-spacing: .04em; }
+  .foot { text-align: center; margin-top: 40px; color: #9b8f7d; font-size: .8rem; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>新年快乐 · 3 Theme Demos</h1>
+  <p>Chinese New Year interactive card concepts — pick a theme to try it</p>
+</header>
+
+<main class="grid">
+  <a class="card" href="./theme-1-lanterns.html">
+    <div class="thumb t1">
+      <span class="glyph">福</span>
+      <span class="dot" style="width:34px;height:34px;left:18%;top:22%;background:#ff5a3c;box-shadow:0 0 34px 10px rgba(255,90,60,.65);"></span>
+      <span class="dot" style="width:22px;height:22px;left:70%;top:30%;background:#ffb347;box-shadow:0 0 24px 8px rgba(255,179,71,.55);"></span>
+      <span class="dot" style="width:16px;height:16px;left:44%;top:66%;background:#ffd166;box-shadow:0 0 18px 6px rgba(255,209,102,.55);"></span>
+    </div>
+    <div class="body">
+      <span class="kicker">Theme 01</span>
+      <h2>Lantern Street</h2>
+      <p>Swaying red lanterns glowing over a moonlit skyline. Click lanterns to make them swing &amp; chime on a pentatonic scale; click the night sky to release floating sky lanterns.</p>
+      <span class="more">Open demo &#8594;</span>
+    </div>
+  </a>
+
+  <a class="card" href="./theme-2-dragon.html">
+    <div class="thumb t2">
+      <span class="glyph">龍</span>
+      <span class="dot" style="width:20px;height:20px;left:24%;top:70%;background:#ff4a3a;box-shadow:0 0 26px 9px rgba(255,74,58,.7);"></span>
+      <span class="dot" style="width:14px;height:14px;left:76%;top:24%;background:#ffd166;box-shadow:0 0 18px 6px rgba(255,209,102,.6);"></span>
+    </div>
+    <div class="body">
+      <span class="kicker">Theme 02</span>
+      <h2>Dragon &amp; Pearl</h2>
+      <p>A golden dragon made of 40 linked segments chases a glowing pearl. Move your mouse (or drag on touch) to lead the pearl — the dragon's body flows behind it. Click to make it roar.</p>
+      <span class="more">Open demo &#8594;</span>
+    </div>
+  </a>
+
+  <a class="card" href="./theme-3-fireworks.html">
+    <div class="thumb t3">
+      <span class="glyph">春</span>
+      <span class="dot" style="width:12px;height:12px;left:20%;top:24%;background:#ffd166;box-shadow:0 0 16px 6px rgba(255,209,102,.6);"></span>
+      <span class="dot" style="width:10px;height:10px;left:80%;top:62%;background:#ff6ac8;box-shadow:0 0 16px 5px rgba(255,106,200,.6);"></span>
+      <span class="dot" style="width:9px;height:9px;left:62%;top:18%;background:#6ae6ff;box-shadow:0 0 14px 5px rgba(106,230,255,.6);"></span>
+    </div>
+    <div class="body">
+      <span class="kicker">Theme 03</span>
+      <h2>Fireworks &amp; 福</h2>
+      <p>A hanging 福 sign over a pagoda skyline, with an idle fireworks show. Click the sky to launch a rocket that bursts into gold, red, pink or cyan shells — and click the 福 to flip it upside down.</p>
+      <span class="more">Open demo &#8594;</span>
+    </div>
+  </a>
+</main>
+
+<p class="foot">From Hao and Maggie &middot; 2026 &middot; Year of the Horse 🐎</p>
+</body>
+</html>

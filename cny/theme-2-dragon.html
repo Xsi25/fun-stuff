@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>龙腾四海 — Golden Dragon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #080b18; color: #fff;
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app, #app canvas { position: fixed; inset: 0; display: block; }
+  #app canvas { touch-action: none; cursor: crosshair; }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(2, 4, 14, .62) 100%);
+  }
+  .overlay {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: clamp(12px, 2.6vh, 30px) 16px clamp(12px, 2.4vh, 26px);
+  }
+  .title { text-align: center; }
+  .title h1 {
+    margin: 0; line-height: 1.05; font-weight: 400;
+    font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', 'Songti SC', serif;
+    font-size: clamp(2.6rem, 8vw, 5.6rem);
+    background: linear-gradient(180deg, #fffbe8 0%, #ffd76a 45%, #e8912b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 22px rgba(255, 190, 80, .5)) drop-shadow(0 2px 2px rgba(0, 0, 0, .55));
+  }
+  .title .sub {
+    margin: .3em 0 0; font-size: clamp(.66rem, 1.5vw, .9rem);
+    letter-spacing: .26em; text-transform: uppercase; color: #ffe6b8; opacity: .9;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+  }
+  .title .from {
+    margin: .45em 0 0; font-family: 'Ma Shan Zheng', 'KaiTi', serif;
+    font-size: clamp(1.15rem, 2.4vw, 1.65rem); line-height: 1.15; color: #ffd9a0;
+    text-shadow: 0 0 14px rgba(255, 150, 60, .4), 0 1px 6px rgba(0, 0, 0, .7);
+  }
+  .footer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .hint {
+    margin: 0; padding: .6em 1.2em; text-align: center; pointer-events: none;
+    background: rgba(16, 22, 44, .62); border: 1px solid rgba(255, 200, 100, .42);
+    border-radius: 18px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 18px rgba(255, 180, 80, .12);
+    animation: hint-glow 2.8s ease-in-out infinite;
+  }
+  .hint .hint-main {
+    margin: 0; font-size: clamp(.82rem, 1.7vw, 1rem); font-weight: 700; color: #ffe2a8;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+  }
+  .hint .hint-sub {
+    margin: .28em 0 0; font-size: clamp(.64rem, 1.3vw, .76rem); color: #f0d6b4; opacity: .88;
+    letter-spacing: .04em; text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+  }
+  @keyframes hint-glow {
+    0%, 100% { border-color: rgba(255, 200, 100, .42); box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 18px rgba(255, 180, 80, .10); }
+    50% { border-color: rgba(255, 200, 100, .9); box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 28px rgba(255, 180, 80, .35); }
+  }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5; pointer-events: auto;
+    font-size: .76rem; letter-spacing: .06em; text-decoration: none;
+    color: #ffd9a0; background: rgba(16, 22, 44, .55); border: 1px solid rgba(255, 200, 100, .3);
+    padding: .45em .85em; border-radius: 999px; backdrop-filter: blur(6px);
+    opacity: .8; transition: opacity .15s ease, border-color .15s ease;
+  }
+  .back:hover { opacity: 1; border-color: rgba(255, 200, 100, .8); }
+  @media (max-width: 620px) { .overlay { padding-top: 48px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="vignette"></div>
+<a class="back" href="./index.html">&#8592; All themes</a>
+
+<div class="overlay">
+  <header class="title">
+    <h1>龙腾四海</h1>
+    <p class="sub">Dragon &amp; Pearl &middot; Chinese New Year</p>
+    <p class="from">From Hao and Maggie</p>
+  </header>
+  <div class="footer">
+    <div class="hint">
+      <p class="hint-main">&#128009; Move your mouse to lead the pearl &mdash; the dragon follows!</p>
+      <p class="hint-sub">Click to make the dragon roar &#10024;</p>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const lerp = (a, b, k) => a + (b - a) * k;
+
+function makeTexture(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const glowTex = makeTexture(128, 128, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.28, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.62, 'rgba(255,255,255,0.12)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+
+const softDotTex = makeTexture(64, 64, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,0.8)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+
+// soft cloud puff
+const cloudTex = makeTexture(256, 128, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) {
+    const x = rand(40, w - 40), y = rand(h * 0.35, h * 0.62), r = rand(24, 42);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(150, 170, 230, 0.22)');
+    g.addColorStop(1, 'rgba(150, 170, 230, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+});
+
+// scale pattern for the dragon body
+const scaleTex = makeTexture(256, 256, (ctx, w, h) => {
+  ctx.fillStyle = '#c98a1e';
+  ctx.fillRect(0, 0, w, h);
+  const rows = 8, cols = 8;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = (c + (r % 2 ? 0.5 : 0)) * (w / cols);
+      const y = r * (h / rows);
+      const rad = w / cols * 0.62;
+      const g = ctx.createRadialGradient(x, y - rad * 0.3, 2, x, y, rad);
+      g.addColorStop(0, '#ffe9a0');
+      g.addColorStop(0.55, '#efb23c');
+      g.addColorStop(1, '#9c5f12');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(90, 45, 8, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+});
+scaleTex.wrapS = scaleTex.wrapT = THREE.RepeatWrapping;
+scaleTex.repeat.set(3, 2);
+
+/* ============================================================
+   Renderer / scene / camera
+   ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = makeTexture(512, 512, (ctx, w, h) => {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#050713');
+  g.addColorStop(0.5, '#0c1430');
+  g.addColorStop(0.86, '#1d2350');
+  g.addColorStop(1, '#33264a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 220);
+camera.position.set(0, 0, 18);
+scene.add(camera);
+
+const WORLD_HALF_W = 8.2;   // visible half-width of the "play field" in landscape (z = 0)
+const WORLD_HALF_H = 4.6;
+
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const aspect = w / h;
+  camera.aspect = aspect;
+  // Pull the camera back on portrait so the play field stays wide — but with a narrower
+  // field than landscape so the dragon doesn't shrink to a thread on tall screens.
+  const tanHalfV = Math.tan(THREE.MathUtils.degToRad(42 / 2));
+  const halfW = aspect < 0.82 ? 5.2 : WORLD_HALF_W;
+  const distW = halfW / (tanHalfV * aspect);
+  const distH = WORLD_HALF_H / tanHalfV;
+  const d = Math.max(distW, distH, 15);
+  camera.position.set(0, 0, d);
+  camera.lookAt(0, 0, 0);
+  // keep the dragon in the middle band on tall screens (title above, hint below)
+  camera.position.y = d * 0.12;
+  camera.lookAt(0, -0.4, 0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+/* ============================================================
+   Lights
+   ============================================================ */
+scene.add(new THREE.HemisphereLight(0x8fa8ff, 0x2a1830, 0.85));
+const keyLight = new THREE.DirectionalLight(0xfff0d0, 2.2);
+keyLight.position.set(-6, 9, 10);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xff8a4a, 1.0);
+rimLight.position.set(8, -4, -6);
+scene.add(rimLight);
+
+/* ============================================================
+   Backdrop: stars, moon, clouds, floating lanterns
+   ============================================================ */
+const stars = (() => {
+  const N = 520;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = rand(-60, 60);
+    pos[i * 3 + 1] = rand(-35, 45);
+    pos[i * 3 + 2] = rand(-70, -18);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.34, map: softDotTex, transparent: true, opacity: 0.8,
+    depthWrite: false, color: 0xd7e4ff, toneMapped: false, sizeAttenuation: true,
+  });
+  const points = new THREE.Points(geo, mat);
+  scene.add(points);
+  return points;
+})();
+
+const moon = new THREE.Mesh(
+  new THREE.SphereGeometry(1.8, 32, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfff2d8, toneMapped: false })
+);
+moon.position.set(-16, 12, -34);
+scene.add(moon);
+const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0xffe2b4, transparent: true, opacity: 0.35,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+}));
+moonGlow.position.copy(moon.position);
+moonGlow.scale.set(15, 15, 1);
+scene.add(moonGlow);
+
+const clouds = [];
+for (let i = 0; i < 9; i++) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: cloudTex, transparent: true, opacity: rand(0.45, 0.85),
+    depthWrite: false, color: 0x9fb0ff,
+  }));
+  sp.position.set(rand(-22, 22), rand(-8, 11), rand(-26, -10));
+  const s = rand(7, 15);
+  sp.scale.set(s, s * 0.45, 1);
+  sp.userData.speed = rand(0.1, 0.35);
+  scene.add(sp);
+  clouds.push(sp);
+}
+
+// small distant red lanterns
+const bgLanterns = [];
+{
+  const geo = new THREE.SphereGeometry(0.34, 14, 10);
+  for (let i = 0; i < 16; i++) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xff3a22, emissive: 0xe0301c, emissiveIntensity: 1.3, roughness: 0.5,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.scale.set(1, 0.82, 1);
+    m.position.set(rand(-20, 20), rand(-9, 11), rand(-22, -8));
+    scene.add(m);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xff6a3a, transparent: true, opacity: 0.32,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    }));
+    gl.position.copy(m.position);
+    gl.scale.set(1.35, 1.35, 1);
+    scene.add(gl);
+    bgLanterns.push({ m, gl, phase: rand(0, 6.28), amp: rand(0.1, 0.4), speed: rand(0.3, 0.7), baseY: m.position.y });
+  }
+}
+
+/* ============================================================
+   The pearl
+   ============================================================ */
+const PEARL_Z = 1.2;
+const pearl = new THREE.Group();
+scene.add(pearl);
+const pearlMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.3, 24, 18),
+  new THREE.MeshStandardMaterial({ color: 0xff4a3a, emissive: 0xff2a1a, emissiveIntensity: 2.4, roughness: 0.2, metalness: 0.2 })
+);
+pearl.add(pearlMesh);
+const pearlGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0xff6a4a, transparent: true, opacity: 0.8,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+}));
+pearlGlow.scale.set(2.2, 2.2, 1);
+pearl.add(pearlGlow);
+const pearlLight = new THREE.PointLight(0xff5a3c, 22, 13, 2);
+pearl.add(pearlLight);
+
+/* ============================================================
+   The dragon — a chain of segments following the pearl
+   ============================================================ */
+const SEG_N = 40;
+const SPACING = 0.34;
+const GOLD = new THREE.MeshStandardMaterial({
+  map: scaleTex, color: 0xfff2cc, metalness: 0.75, roughness: 0.28,
+  emissive: 0x7a3c08, emissiveIntensity: 0.35,
+});
+const DARK_GOLD = new THREE.MeshStandardMaterial({ color: 0xd99a2e, metalness: 0.85, roughness: 0.3 });
+const RED_MAT = new THREE.MeshStandardMaterial({
+  color: 0xd8352a, emissive: 0x7a0e08, emissiveIntensity: 0.7, roughness: 0.5, metalness: 0.2,
+});
+const IVORY_MAT = new THREE.MeshStandardMaterial({ color: 0xfff4dc, roughness: 0.4, metalness: 0.1 });
+const EYE_MAT = new THREE.MeshBasicMaterial({ color: 0xfff2a0, toneMapped: false });
+
+const dragon = new THREE.Group();
+scene.add(dragon);
+
+// chain points (head -> tail)
+const pts = [];
+for (let i = 0; i < SEG_N; i++) pts.push(new THREE.Vector3(-3 + i * SPACING, Math.sin(i * 0.35) * 0.8, 0));
+
+const segs = [];   // { mesh, spine?, point, perpOffset, baseRadius }
+const bodyGroup = new THREE.Group();
+dragon.add(bodyGroup);
+
+function segRadius(i) {
+  if (i === 0) return 0.56;
+  const u = i / (SEG_N - 1);
+  // slim neck behind the head, thick belly, tapering tail
+  if (i < 5) return lerp(0.56, 0.36, i / 5);
+  return lerp(0.46, 0.085, Math.pow((i - 5) / (SEG_N - 6), 1.15));
+}
+
+const spineGeo = new THREE.ConeGeometry(0.11, 0.34, 6);
+const spineMats = RED_MAT;
+for (let i = 0; i < SEG_N; i++) {
+  const r = segRadius(i);
+  const geo = new THREE.SphereGeometry(r, i < 8 ? 22 : 14, i < 8 ? 16 : 10);
+  const mesh = new THREE.Mesh(geo, GOLD);
+  bodyGroup.add(mesh);
+
+  let spine = null;
+  if (i >= 3 && i % 2 === 1) {
+    spine = new THREE.Mesh(spineGeo, spineMats);
+    spine.scale.setScalar(0.55 + r * 1.1);
+    bodyGroup.add(spine);
+  }
+  segs.push({ mesh, spine, r });
+}
+
+// ---- head ----
+const head = new THREE.Group();
+dragon.add(head);
+
+const skull = new THREE.Mesh(new THREE.SphereGeometry(0.6, 26, 20), GOLD);
+skull.scale.set(1.05, 0.92, 1.0);
+head.add(skull);
+
+const brow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12), GOLD);
+brow.scale.set(1.15, 0.55, 0.85);
+brow.position.set(0, 0.34, 0.18);
+head.add(brow);
+
+// snout
+const snout = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 12), GOLD);
+snout.scale.set(0.95, 0.62, 1.5);
+snout.position.set(0, -0.04, 0.62);
+head.add(snout);
+
+const nose = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), DARK_GOLD);
+nose.position.set(0, 0.08, 1.14);
+head.add(nose);
+
+// lower jaw (opens when roaring)
+const jaw = new THREE.Group();
+jaw.position.set(0, -0.2, 0.32);
+head.add(jaw);
+const jawMesh = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), GOLD);
+jawMesh.scale.set(1.0, 0.42, 1.75);
+jawMesh.position.set(0, -0.06, 0.38);
+jaw.add(jawMesh);
+const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), RED_MAT);
+tongue.scale.set(0.7, 0.3, 2.0);
+tongue.position.set(0, 0.03, 0.55);
+jaw.add(tongue);
+// teeth (tiny cones on the upper snout + lower jaw)
+const toothGeo = new THREE.ConeGeometry(0.045, 0.16, 6);
+for (let k = 0; k < 4; k++) {
+  const tx = -0.2 + k * 0.133;
+  const t1 = new THREE.Mesh(toothGeo, IVORY_MAT);
+  t1.position.set(tx, -0.17, 0.92 + (k === 1 || k === 2 ? 0.12 : 0));
+  t1.rotation.x = Math.PI;
+  head.add(t1);
+  const t2 = new THREE.Mesh(toothGeo, IVORY_MAT);
+  t2.position.set(tx, 0.13, 0.86 + (k === 1 || k === 2 ? 0.12 : 0));
+  t2.scale.setScalar(0.8);
+  jaw.add(t2);
+}
+
+// eyes
+for (const sx of [-1, 1]) {
+  const eyeSocket = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), DARK_GOLD);
+  eyeSocket.position.set(sx * 0.38, 0.26, 0.52);
+  head.add(eyeSocket);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), EYE_MAT);
+  eye.position.set(sx * 0.43, 0.28, 0.60);
+  head.add(eye);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1a0a05 }));
+  pupil.position.set(sx * 0.48, 0.28, 0.66);
+  head.add(pupil);
+
+  // horns
+  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.85, 8), IVORY_MAT);
+  horn.position.set(sx * 0.32, 0.72, -0.28);
+  horn.rotation.set(-0.62, 0, sx * 0.42);
+  head.add(horn);
+  const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.5, 7), IVORY_MAT);
+  horn2.position.set(sx * 0.5, 0.52, -0.45);
+  horn2.rotation.set(-0.95, 0, sx * 0.8);
+  head.add(horn2);
+
+  // whiskers
+  const whisker = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.012, 1.3, 6), DARK_GOLD);
+  whisker.position.set(sx * 0.55, 0.02, 0.78);
+  whisker.rotation.set(0.55, sx * 0.35, sx * 1.15);
+  head.add(whisker);
+  const whisker2 = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.01, 0.9, 6), DARK_GOLD);
+  whisker2.position.set(sx * 0.5, -0.12, 0.62);
+  whisker2.rotation.set(0.75, sx * 0.3, sx * 1.35);
+  head.add(whisker2);
+}
+
+// mane fins behind the head
+const maneGeo = new THREE.ConeGeometry(0.16, 0.7, 6);
+for (let k = 0; k < 5; k++) {
+  const fin = new THREE.Mesh(maneGeo, RED_MAT);
+  const a = -0.9 + k * 0.45;
+  fin.position.set(Math.sin(a) * 0.45, 0.38 + Math.cos(a) * 0.18, -0.32 - Math.abs(Math.sin(a)) * 0.2);
+  fin.rotation.set(-1.05, 0, -a * 1.15);
+  fin.scale.setScalar(0.9 + (k === 2 ? 0.35 : 0));
+  head.add(fin);
+}
+
+head.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+
+// target tracking
+let ptrActive = false;
+const pointerWorld = new THREE.Vector3(0, 0, PEARL_Z);
+const pearlTarget = new THREE.Vector3(0, 0, PEARL_Z);
+let roar = 0;
+
+/* ============================================================
+   Sparkles
+   ============================================================ */
+const SPARK_N = 360;
+const sparkPos = new Float32Array(SPARK_N * 3).fill(-999);
+const sparkVel = new Float32Array(SPARK_N * 3);
+const sparkCol = new Float32Array(SPARK_N * 3);
+const sparkBase = new Float32Array(SPARK_N * 3);
+const sparkLife = new Float32Array(SPARK_N);
+let sparkCursor = 0;
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+  size: 0.17, map: softDotTex, vertexColors: true, transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: true,
+}));
+sparks.frustumCulled = false;
+scene.add(sparks);
+const sparkPalette = [0xffd166, 0xff8a3c, 0xff4d4d, 0xfff1c2, 0xffb347].map((h) => new THREE.Color(h));
+
+function spawnSparks(origin, count, spread = 2.4, up = 0.6, dir = null) {
+  for (let k = 0; k < count; k++) {
+    const i = sparkCursor;
+    sparkCursor = (sparkCursor + 1) % SPARK_N;
+    const i3 = i * 3;
+    sparkPos[i3] = origin.x + rand(-0.2, 0.2);
+    sparkPos[i3 + 1] = origin.y + rand(-0.2, 0.2);
+    sparkPos[i3 + 2] = origin.z + rand(-0.2, 0.2);
+    if (dir) {
+      sparkVel[i3] = dir.x * rand(1.5, 5) + rand(-1, 1) * spread;
+      sparkVel[i3 + 1] = dir.y * rand(1.5, 5) + rand(-1, 1) * spread;
+      sparkVel[i3 + 2] = dir.z * rand(1.5, 5) + rand(-1, 1) * spread;
+    } else {
+      sparkVel[i3] = rand(-1, 1) * spread;
+      sparkVel[i3 + 1] = rand(0.2, 1) * spread * 0.6 + up;
+      sparkVel[i3 + 2] = rand(-1, 1) * spread * 0.6;
+    }
+    const c = sparkPalette[(Math.random() * sparkPalette.length) | 0];
+    sparkBase[i3] = c.r; sparkBase[i3 + 1] = c.g; sparkBase[i3 + 2] = c.b;
+    sparkCol[i3] = c.r; sparkCol[i3 + 1] = c.g; sparkCol[i3 + 2] = c.b;
+    sparkLife[i] = rand(0.5, 1.2);
+  }
+  sparkGeo.attributes.color.needsUpdate = true;
+}
+
+function updateSparks(dt) {
+  let dirty = false;
+  for (let i = 0; i < SPARK_N; i++) {
+    if (sparkLife[i] <= 0) continue;
+    const i3 = i * 3;
+    sparkLife[i] -= dt;
+    if (sparkLife[i] <= 0) { sparkPos[i3 + 1] = -999; dirty = true; continue; }
+    sparkVel[i3 + 1] -= 0.9 * dt;
+    sparkVel[i3] *= 1 - 1.1 * dt;
+    sparkVel[i3 + 1] *= 1 - 1.1 * dt;
+    sparkVel[i3 + 2] *= 1 - 1.1 * dt;
+    sparkPos[i3] += sparkVel[i3] * dt;
+    sparkPos[i3 + 1] += sparkVel[i3 + 1] * dt;
+    sparkPos[i3 + 2] += sparkVel[i3 + 2] * dt;
+    const fade = Math.min(1, sparkLife[i] / 0.45);
+    sparkCol[i3] = sparkBase[i3] * fade;
+    sparkCol[i3 + 1] = sparkBase[i3 + 1] * fade;
+    sparkCol[i3 + 2] = sparkBase[i3 + 2] * fade;
+    dirty = true;
+  }
+  if (dirty) {
+    sparkGeo.attributes.position.needsUpdate = true;
+    sparkGeo.attributes.color.needsUpdate = true;
+  }
+}
+
+/* ============================================================
+   Audio — gong, drum, pentatonic chimes + quiet pad
+   ============================================================ */
+let audioCtx = null;
+let master = null;
+let padStarted = false;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+    master = audioCtx.createGain();
+    master.gain.value = 0.85;
+    master.connect(audioCtx.destination);
+    startPad();
+  }
+  if (audioCtx.state === 'suspended') { try { audioCtx.resume().catch(() => {}); } catch { /* ignore */ } }
+  return audioCtx;
+}
+
+function tone(freq, start, dur, vol, type = 'sine', slideTo = null) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(master);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+function gong(strength = 1) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const base = 82.4;
+  [[1, 0.08, 3.2], [1.5, 0.045, 2.6], [2.02, 0.035, 2.2], [2.76, 0.025, 1.7], [3.6, 0.018, 1.2], [4.1, 0.012, 0.9]].forEach(([ratio, vol, dur], k) => {
+    tone(base * ratio * (1 + (k === 0 ? 0 : 0.004)), k * 0.012, dur, vol * strength * 1.5, 'sine', base * ratio * (k === 0 ? 0.985 : 1));
+  });
+  // soft noise "shimmer" transient
+  const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
+  const src = ctx.createBufferSource(); src.buffer = noise;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.7;
+  const g = ctx.createGain(); g.gain.value = 0.07 * strength;
+  src.connect(bp).connect(g).connect(master);
+  src.start();
+}
+
+const PENT = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+function chime(i = 0) {
+  const f = PENT[((i % PENT.length) + PENT.length) % PENT.length];
+  tone(f, 0, 1.1, 0.04, 'sine');
+  tone(f * 2.01, 0, 0.6, 0.012, 'sine');
+}
+
+function startPad() {
+  if (padStarted) return;
+  padStarted = true;
+  const ctx = audioCtx;
+  const padGain = ctx.createGain();
+  padGain.gain.value = 0.0001;
+  padGain.gain.setTargetAtTime(0.03, ctx.currentTime, 2.5);
+  padGain.connect(master);
+  [110.0, 164.81, 220.0, 329.63].forEach((f, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.06 + i * 0.021;
+    const lfoG = ctx.createGain();
+    lfoG.gain.value = 0.3;
+    lfo.connect(lfoG).connect(g.gain);
+    osc.connect(g).connect(padGain);
+    osc.start(); lfo.start();
+  });
+}
+
+/* ============================================================
+   Pointer / interaction
+   ============================================================ */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const el = renderer.domElement;
+const playPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -PEARL_Z);
+
+function pointerToWorld(e) {
+  const r = el.getBoundingClientRect();
+  ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const hit = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(playPlane, hit)) {
+    // clamp to the visible play field around the dragon's plane
+    const halfW = Math.max(WORLD_HALF_W, camera.position.z * Math.tan(THREE.MathUtils.degToRad(42 / 2)) * camera.aspect - 0.8);
+    const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(42 / 2)) - 0.8;
+    hit.x = clamp(hit.x, -halfW, halfW);
+    hit.y = clamp(hit.y, -halfH + 0.4, halfH);
+    return hit;
+  }
+  return null;
+}
+
+let downX = 0, downY = 0, downT = 0;
+el.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  downX = e.clientX; downY = e.clientY; downT = performance.now();
+});
+el.addEventListener('pointermove', (e) => {
+  const p = pointerToWorld(e);
+  if (p) { pointerWorld.copy(p); ptrActive = true; }
+});
+el.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+  if (performance.now() - downT > 600) return;
+  // roar: burst of golden sparks from the mouth
+  roar = 1;
+  gong(1);
+  const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(head.quaternion);
+  const mouth = head.position.clone().addScaledVector(fwd, 1.2);
+  spawnSparks(mouth, 60, 1.6, 0.4, fwd);
+  setTimeout(() => { if (roar > 0.3) spawnSparks(mouth, 40, 2.0, 0.3, fwd); }, 180);
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); roar = 1; gong(1); }
+});
+// touch drag also moves the pearl
+el.addEventListener('touchmove', (e) => {
+  if (!e.touches.length) return;
+  const p = pointerToWorld({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
+  if (p) { pointerWorld.copy(p); ptrActive = true; }
+}, { passive: true });
+
+/* ============================================================
+   Animation loop
+   ============================================================ */
+const clock = new THREE.Clock();
+let t = 0;
+let lastChime = 0;
+const _tmp = new THREE.Vector3();
+const _aim = new THREE.Vector3();
+const _prev = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _look = new THREE.Vector3();
+const _perp = new THREE.Vector3();
+const _headPrev = new THREE.Vector3();
+const HEAD_AIM_DIST = 1.9;
+
+function updateChain(dt, target, speedCap) {
+  // head chases the pearl with critically damped smoothing
+  const headPt = pts[0];
+  const k = 1 - Math.exp(-dt * 5.5);
+  _prev.copy(headPt);
+  headPt.lerp(target, k);
+  // limit speed so the dragon never teleports
+  _tmp.copy(headPt).sub(_prev);
+  const maxStep = speedCap * dt;
+  if (_tmp.length() > maxStep) {
+    _tmp.setLength(maxStep);
+    headPt.copy(_prev).add(_tmp);
+  }
+  headPt.z = 0;
+
+  // each following segment keeps a fixed distance from the previous one
+  for (let i = 1; i < SEG_N; i++) {
+    const p = pts[i], prev = pts[i - 1];
+    _dir.copy(p).sub(prev);
+    let len = _dir.length();
+    if (len < 1e-4) { _dir.set(1, 0, 0); len = 1; }
+    _dir.multiplyScalar(1 / len);
+    p.copy(prev).addScaledVector(_dir, -SPACING);
+    p.z = 0;
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+
+  // ---- pearl target: pointer when active, otherwise an idle figure-eight ----
+  if (ptrActive) {
+    pearlTarget.lerp(pointerWorld, 1 - Math.exp(-dt * 7));
+  } else {
+    const idle = new THREE.Vector3(
+      Math.sin(t * 0.62) * 4.9 + Math.sin(t * 1.3) * 0.8,
+      Math.sin(t * 1.24) * 1.8 + Math.sin(t * 0.5) * 0.6,
+      PEARL_Z
+    );
+    pearlTarget.lerp(idle, 1 - Math.exp(-dt * 3));
+  }
+  pearl.position.copy(pearlTarget);
+  pearl.position.y += Math.sin(t * 3.1) * 0.05;
+  const pearlPulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+  pearlMesh.scale.setScalar(1 + 0.08 * pearlPulse);
+  pearlGlow.material.opacity = 0.7 + 0.2 * pearlPulse;
+  pearlGlow.scale.setScalar(2.1 + 0.35 * pearlPulse);
+  pearlLight.intensity = 20 + 6 * pearlPulse;
+
+  // ---- dragon chase ----
+  // the head aims for a point a little short of the pearl so it never swallows it
+  _aim.copy(pearlTarget).sub(pts[0]);
+  const gap = _aim.length();
+  if (gap > HEAD_AIM_DIST) _aim.setLength(gap - HEAD_AIM_DIST);
+  else _aim.setLength(0.01);
+  _tmp.copy(pts[0]).add(_aim);       // target for the head
+  _headPrev.copy(pts[0]);
+  updateChain(dt, _tmp, 11.5);
+  const headSpeed = _tmp.copy(pts[0]).sub(_headPrev).length() / Math.max(dt, 1e-4);
+
+  // ---- render chain with a travelling sine undulation ----
+  const und = 0.3;
+  for (let i = 0; i < SEG_N; i++) {
+    const p = pts[i];
+    const prev = pts[Math.max(0, i - 1)];
+    const next = pts[Math.min(SEG_N - 1, i + 1)];
+    _dir.copy(next).sub(prev);
+    if (_dir.lengthSq() < 1e-6) _dir.set(-1, 0, 0);
+    _dir.normalize();
+    _perp.set(-_dir.y, _dir.x, 0);       // perpendicular in the xy plane
+
+    const u = i / (SEG_N - 1);
+    const wave = Math.sin(i * 0.52 - t * 5.2) * und * Math.min(1, u * 4) * (0.35 + u * 0.85);
+    const x = p.x + _perp.x * wave;
+    const y = p.y + _perp.y * wave;
+
+    const seg = segs[i];
+    seg.mesh.position.set(x, y, 0);
+    if (seg.spine) {
+      seg.spine.position.set(x, y, 0);
+      seg.spine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), _perp.clone().negate());
+    }
+  }
+
+  // ---- head orientation & roar ----
+  // face along the body (away from the second segment)
+  _dir.copy(pts[0]).sub(pts[1]);
+  if (_dir.lengthSq() < 1e-6) _dir.set(-1, 0, 0);
+  _dir.z = 0;
+  _dir.normalize();
+  // lookAt a point in front of the head (in the xy plane, with +z toward the camera)
+  _look.set(pts[0].x + _dir.x, pts[0].y + _dir.y, 1.6);
+  head.position.set(pts[0].x, pts[0].y, 0.25);
+  head.lookAt(_look);
+
+  roar *= Math.exp(-dt * 3.2);
+  const jawOpen = roar * 0.85 + Math.sin(t * 5.4) * 0.04 + 0.05;
+  jaw.rotation.x = needle(jawOpen, 0, 0.95);
+
+  // slight head bob + glow on roar
+  head.position.y += Math.sin(t * 2.6) * 0.05;
+  GOLD.emissiveIntensity = 0.35 + roar * 1.6;
+  pearlLight.intensity += roar * 18;
+
+  // chime when the dragon swings fast
+  if (t - lastChime > 1.6 && headSpeed > 3.2) { lastChime = t; chime(Math.floor(t * 3) % PENT.length); }
+
+  // ---- background motion ----
+  for (const c of clouds) {
+    c.position.x += c.userData.speed * dt;
+    if (c.position.x > 26) c.position.x = -26;
+  }
+  for (const b of bgLanterns) {
+    b.m.position.y = b.baseY + Math.sin(t * b.speed + b.phase) * b.amp;
+    b.gl.position.copy(b.m.position);
+    b.gl.material.opacity = 0.38 + 0.15 * Math.sin(t * 1.8 + b.phase);
+  }
+  stars.material.opacity = 0.72 + 0.1 * Math.sin(t * 0.7);
+
+  updateSparks(dt);
+
+  renderer.render(scene, camera);
+}
+
+// clamp helper for the jaw (simple, avoid extra animation complexity)
+function needle(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+ensureAudio();
+animate();
+</script>
+</body>
+</html>

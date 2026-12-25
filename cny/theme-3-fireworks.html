@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>新春快乐 — Fireworks &amp; 福</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #05060f; color: #fff;
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app, #app canvas { position: fixed; inset: 0; display: block; }
+  #app canvas { touch-action: none; cursor: crosshair; }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 48%, transparent 46%, rgba(2, 3, 10, .68) 100%);
+  }
+  .overlay {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: clamp(12px, 2.6vh, 30px) 16px clamp(12px, 2.4vh, 26px);
+  }
+  .title { text-align: center; }
+  .title h1 {
+    margin: 0; line-height: 1.05; font-weight: 400;
+    font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', 'Songti SC', serif;
+    font-size: clamp(2.6rem, 8vw, 5.6rem);
+    background: linear-gradient(180deg, #fffbe8 0%, #ffd76a 45%, #ea6a2a 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 22px rgba(255, 150, 70, .5)) drop-shadow(0 2px 2px rgba(0, 0, 0, .55));
+  }
+  .title .sub {
+    margin: .3em 0 0; font-size: clamp(.66rem, 1.5vw, .9rem);
+    letter-spacing: .26em; text-transform: uppercase; color: #ffe6b8; opacity: .9;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+  }
+  .title .from {
+    margin: .45em 0 0; font-family: 'Ma Shan Zheng', 'KaiTi', serif;
+    font-size: clamp(1.15rem, 2.4vw, 1.65rem); line-height: 1.15; color: #ffd9a0;
+    text-shadow: 0 0 14px rgba(255, 150, 60, .4), 0 1px 6px rgba(0, 0, 0, .7);
+  }
+  .footer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .hint {
+    margin: 0; padding: .6em 1.2em; text-align: center; pointer-events: none;
+    background: rgba(14, 18, 42, .62); border: 1px solid rgba(255, 200, 100, .42);
+    border-radius: 18px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 18px rgba(255, 170, 80, .12);
+    animation: hint-glow 2.8s ease-in-out infinite;
+  }
+  .hint .hint-main {
+    margin: 0; font-size: clamp(.82rem, 1.7vw, 1rem); font-weight: 700; color: #ffe2a8;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .7);
+  }
+  .hint .hint-sub {
+    margin: .28em 0 0; font-size: clamp(.64rem, 1.3vw, .76rem); color: #f0d6b4; opacity: .88;
+    letter-spacing: .04em; text-shadow: 0 1px 6px rgba(0, 0, 0, .7);
+  }
+  @keyframes hint-glow {
+    0%, 100% { border-color: rgba(255, 200, 100, .42); box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 18px rgba(255, 170, 80, .10); }
+    50% { border-color: rgba(255, 200, 100, .9); box-shadow: 0 4px 22px rgba(0, 0, 0, .35), 0 0 28px rgba(255, 170, 80, .35); }
+  }
+  .back {
+    position: fixed; left: 14px; top: 14px; z-index: 5; pointer-events: auto;
+    font-size: .76rem; letter-spacing: .06em; text-decoration: none;
+    color: #ffd9a0; background: rgba(14, 18, 42, .55); border: 1px solid rgba(255, 200, 100, .3);
+    padding: .45em .85em; border-radius: 999px; backdrop-filter: blur(6px);
+    opacity: .8; transition: opacity .15s ease, border-color .15s ease;
+  }
+  .back:hover { opacity: 1; border-color: rgba(255, 200, 100, .8); }
+  @media (max-width: 620px) { .overlay { padding-top: 48px; } }
+  .fortune-msg {
+    position: fixed; left: 50%; top: 76%; transform: translate(-50%, -50%) scale(.86);
+    pointer-events: none; opacity: 0; z-index: 4; text-align: center;
+    font-family: 'Ma Shan Zheng', 'KaiTi', serif;
+    font-size: clamp(1.9rem, 5vw, 3.2rem); color: #ffe7a8; white-space: nowrap;
+    text-shadow: 0 0 24px rgba(255, 150, 60, .8), 0 2px 8px rgba(0, 0, 0, .8);
+    transition: opacity .35s ease, transform .35s cubic-bezier(.2, .9, .3, 1.3);
+  }
+  .fortune-msg.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="vignette"></div>
+<a class="back" href="./index.html">&#8592; All themes</a>
+
+<div class="overlay">
+  <header class="title">
+    <h1>新春快乐</h1>
+    <p class="sub">Fireworks &amp; Fortune &middot; Chinese New Year</p>
+    <p class="from">From Hao and Maggie</p>
+  </header>
+  <div class="footer">
+    <div class="hint">
+      <p class="hint-main">&#127878; Click the night sky to launch a firework</p>
+      <p class="hint-sub">Click the <span style="font-family:'Ma Shan Zheng','KaiTi',serif; font-size:1.25em;">福</span> to turn it upside down &#10024;</p>
+    </div>
+  </div>
+</div>
+<div class="fortune-msg" id="fortuneMsg">福到啦！<br><span style="font-family:'Nunito',sans-serif; font-size:.42em; letter-spacing:.12em; text-transform:uppercase;">Fortune has arrived</span></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+
+function makeTexture(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const glowTex = makeTexture(128, 128, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.28, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.62, 'rgba(255,255,255,0.12)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+
+const softDotTex = makeTexture(64, 64, (ctx, w, h) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,0.8)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+
+// the 福 diamond paper cut
+const fuTex = makeTexture(512, 512, (ctx, w, h) => {
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(Math.PI / 4);
+  // soft gold outer frame
+  ctx.fillStyle = '#f3c55a';
+  ctx.beginPath();
+  const s = 158, r = 22;
+  ctx.roundRect(-s, -s, s * 2, s * 2, r);
+  ctx.fill();
+  // red paper
+  ctx.fillStyle = '#c8171c';
+  ctx.beginPath();
+  ctx.roundRect(-s + 12, -s + 12, (s - 12) * 2, (s - 12) * 2, r - 6);
+  ctx.fill();
+  // inner gold hairline
+  ctx.strokeStyle = 'rgba(255, 215, 120, 0.75)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-s + 24, -s + 24, (s - 24) * 2, (s - 24) * 2, r - 10);
+  ctx.stroke();
+  ctx.restore();
+
+  // 福
+  ctx.save();
+  ctx.translate(w / 2, h / 2 + 12);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const grad = ctx.createLinearGradient(0, -140, 0, 140);
+  grad.addColorStop(0, '#fff4c8');
+  grad.addColorStop(0.5, '#ffd15c');
+  grad.addColorStop(1, '#e39a2e');
+  ctx.fillStyle = grad;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 5;
+  ctx.font = 'bold 270px "Ma Shan Zheng", "KaiTi", "STKaiti", "Songti SC", serif';
+  ctx.fillText('\u798F', 0, 0);
+  ctx.restore();
+});
+
+/* ============================================================
+   Renderer / scene / camera
+   ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = makeTexture(512, 512, (ctx, w, h) => {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#04050d');
+  g.addColorStop(0.5, '#0b1128');
+  g.addColorStop(0.84, '#1c1c46');
+  g.addColorStop(1, '#3a1a2e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+});
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+camera.position.set(0, 5.0, 16.5);
+camera.lookAt(0, 4.9, 0);
+scene.add(camera);
+
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const aspect = w / h;
+  camera.aspect = aspect;
+  // keep the sky wide on portrait screens
+  const tanHalfV = Math.tan(THREE.MathUtils.degToRad(44 / 2));
+  const needed = 8.6 / (tanHalfV * aspect);
+  const d = Math.max(16.5, needed);
+  camera.position.set(0, 5.0, d);
+  camera.lookAt(0, 4.9, 0);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+/* ============================================================
+   Lights
+   ============================================================ */
+scene.add(new THREE.HemisphereLight(0x7f96e0, 0x2a1224, 0.7));
+const moonLight = new THREE.DirectionalLight(0xcfe0ff, 1.3);
+moonLight.position.set(-7, 13, 8);
+scene.add(moonLight);
+
+/* ============================================================
+   Backdrop: stars, moon, skyline silhouettes
+   ============================================================ */
+const stars = (() => {
+  const N = 560;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = rand(45, 85);
+    const a = Math.random() * Math.PI * 2;
+    const sy = Math.abs(Math.random() * 2 - 1);
+    const sr = Math.sqrt(1 - sy * sy);
+    pos[i * 3] = Math.cos(a) * sr * r;
+    pos[i * 3 + 1] = sy * r - 2;
+    pos[i * 3 + 2] = Math.sin(a) * sr * r;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.32, map: softDotTex, transparent: true, opacity: 0.82,
+    depthWrite: false, color: 0xffeed8, toneMapped: false, sizeAttenuation: true,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  scene.add(points);
+  return points;
+})();
+
+const moon = new THREE.Mesh(
+  new THREE.SphereGeometry(1.5, 32, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfff1d6, toneMapped: false })
+);
+moon.position.set(16, 15, -30);
+scene.add(moon);
+const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0xffe0b0, transparent: true, opacity: 0.35,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+}));
+moonGlow.position.copy(moon.position);
+moonGlow.scale.set(13, 13, 1);
+scene.add(moonGlow);
+
+// silhouettes: rooftops & a pagoda along the bottom
+{
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0d0a18, roughness: 0.9, metalness: 0.0 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x130d20, roughness: 0.85 });
+  let x = -24;
+  while (x < 24) {
+    const w = rand(2.0, 4.4), hgt = rand(1.0, 2.6);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, 1.2), mat);
+    b.position.set(x + w / 2, hgt / 2 - 0.4, rand(-8, -5));
+    scene.add(b);
+    // sloped roof
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.8, hgt * 0.7, 4), roofMat);
+    roof.rotation.y = Math.PI / 4;
+    roof.scale.set(1, 1, 0.35);
+    roof.position.set(b.position.x, hgt - 0.4 + hgt * 0.34, b.position.z);
+    scene.add(roof);
+    x += w + rand(0.4, 1.6);
+  }
+  // pagoda on the left
+  const px = -8.6, pz = -7.5;
+  for (let k = 0; k < 4; k++) {
+    const bw = 2.0 - k * 0.36;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.78, 0.9, bw * 0.78), mat);
+    body.position.set(px, 0.45 + k * 1.15, pz);
+    scene.add(body);
+    const eave = new THREE.Mesh(new THREE.ConeGeometry(bw * 0.8, 0.5, 4), roofMat);
+    eave.rotation.y = Math.PI / 4;
+    eave.position.set(px, 1.08 + k * 1.15, pz);
+    scene.add(eave);
+  }
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.1, 6), roofMat);
+  spire.position.set(px, 5.1, pz);
+  scene.add(spire);
+  // faint warm windows
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xffb45a, toneMapped: false });
+  for (let k = 0; k < 3; k++) {
+    const wdw = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.3), winMat);
+    wdw.position.set(px + rand(-0.5, 0.5), 1.0 + k * 1.15, pz + 0.85 - k * 0.14);
+    scene.add(wdw);
+  }
+}
+
+// ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(140, 70),
+  new THREE.MeshStandardMaterial({ color: 0x0c0916, roughness: 0.55, metalness: 0.35 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.3;
+scene.add(ground);
+
+/* ============================================================
+   The 福 sign, hanging from above
+   ============================================================ */
+const FU_PIVOT = new THREE.Vector3(0, 9.4, 2.6);
+const fuPivot = new THREE.Group();
+fuPivot.position.copy(FU_PIVOT);
+scene.add(fuPivot);
+
+const ropeLen = 3.0;
+const fuRope = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.03, 0.03, ropeLen, 6),
+  new THREE.MeshStandardMaterial({ color: 0x8a2a1e, roughness: 0.8 })
+);
+fuRope.position.y = -ropeLen / 2;
+fuPivot.add(fuRope);
+
+const fuSize = 3.5;
+const fuMat = new THREE.MeshBasicMaterial({
+  map: fuTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, toneMapped: false,
+});
+const fuMesh = new THREE.Mesh(new THREE.PlaneGeometry(fuSize, fuSize), fuMat);
+fuMesh.position.y = -ropeLen - fuSize * 0.5;
+fuPivot.add(fuMesh);
+
+const fuGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0xff9a4a, transparent: true, opacity: 0.45,
+  blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+}));
+fuGlow.position.copy(fuMesh.position);
+fuGlow.scale.set(7.5, 7.5, 1);
+fuPivot.add(fuGlow);
+
+const fuLight = new THREE.PointLight(0xff8a4a, 16, 16, 2);
+fuLight.position.copy(fuMesh.position).add(new THREE.Vector3(0, 0, 1.5));
+fuPivot.add(fuLight);
+
+let fuHover = false;
+let fuSwing = 0, fuSwingVel = 0;
+let fuFlip = 0, fuFlipVel = 0, fuFlipTarget = 0;   // rotation.z: 0 upright, PI upside-down
+let fuFlash = 0;
+const fortuneMsg = document.getElementById('fortuneMsg');
+let fortuneTimer = null;
+
+function toggleFu() {
+  ensureAudio();
+  fuFlipTarget = fuFlipTarget > Math.PI / 2 ? 0 : Math.PI;
+  fuFlipVel += (fuFlipTarget > 0.5 ? 1 : -1) * 5.5;
+  fuFlash = 1;
+  gong();
+  const world = new THREE.Vector3();
+  fuMesh.getWorldPosition(world);
+  spawnBurst(world.x, world.y, world.z, 'gold', 90);
+  if (fuFlipTarget > 0.5) {
+    fortuneMsg.classList.add('show');
+    clearTimeout(fortuneTimer);
+    fortuneTimer = setTimeout(() => fortuneMsg.classList.remove('show'), 2600);
+  } else {
+    fortuneMsg.classList.remove('show');
+  }
+}
+
+/* ============================================================
+   Fireworks
+   ============================================================ */
+const FW_PARTICLES = 4200;
+const fwPos = new Float32Array(FW_PARTICLES * 3).fill(-999);
+const fwVel = new Float32Array(FW_PARTICLES * 3);
+const fwCol = new Float32Array(FW_PARTICLES * 3);
+const fwBase = new Float32Array(FW_PARTICLES * 3);
+const fwLife = new Float32Array(FW_PARTICLES);
+const fwMax = new Float32Array(FW_PARTICLES);
+const fwDrag = new Float32Array(FW_PARTICLES);
+const fwGrav = new Float32Array(FW_PARTICLES);
+const fwTwinkle = new Float32Array(FW_PARTICLES);
+let fwCursor = 0;
+
+const fwGeo = new THREE.BufferGeometry();
+fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3));
+fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3));
+const fwPoints = new THREE.Points(fwGeo, new THREE.PointsMaterial({
+  size: 0.22, map: softDotTex, vertexColors: true, transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, sizeAttenuation: true,
+}));
+fwPoints.frustumCulled = false;
+scene.add(fwPoints);
+
+const PALETTES = {
+  gold: [0xffd166, 0xffb347, 0xfff1c2, 0xff8a3c],
+  red: [0xff4d4d, 0xff7b6a, 0xffd166, 0xffe3c2],
+  pink: [0xff4da6, 0xff8ad1, 0xffd0e8, 0xffd166],
+  cyan: [0x4de3ff, 0x7af0ff, 0xd0fbff, 0xffd166],
+  multi: [0xff4d4d, 0xffd166, 0x4de3ff, 0xff7bd5, 0x8bff9a, 0xfff1c2],
+};
+const C = {};
+for (const k in PALETTES) C[k] = PALETTES[k].map((h) => new THREE.Color(h));
+
+function spawnBurst(x, y, z, paletteName, count = 150, type = 'sphere') {
+  const pal = C[paletteName] || C.multi;
+  const oranges = [];
+  for (let k = 0; k < count; k++) {
+    const i = fwCursor;
+    fwCursor = (fwCursor + 1) % FW_PARTICLES;
+    const i3 = i * 3;
+    fwPos[i3] = x; fwPos[i3 + 1] = y; fwPos[i3 + 2] = z;
+
+    let dx, dy, dz, speed;
+    if (type === 'ring') {
+      const a = (k / count) * Math.PI * 2;
+      const tilt = rand(-0.5, 0.5);
+      dx = Math.cos(a); dy = Math.sin(a) * 0.85 + Math.sin(tilt) * 0.2; dz = Math.sin(a) * 0.5;
+      speed = rand(5.0, 6.2) + rand(-0.3, 0.3);
+    } else if (type === 'willow') {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, sr = Math.sqrt(1 - u * u);
+      dx = Math.cos(a) * sr; dy = u * 0.7 + 0.35; dz = Math.sin(a) * sr;
+      speed = rand(2.2, 4.6);
+    } else {
+      // uniform sphere
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, sr = Math.sqrt(1 - u * u);
+      dx = Math.cos(a) * sr; dy = u; dz = Math.sin(a) * sr;
+      speed = rand(3.2, 6.4) * (0.55 + 0.45 * Math.random());
+    }
+    fwVel[i3] = dx * speed;
+    fwVel[i3 + 1] = dy * speed;
+    fwVel[i3 + 2] = dz * speed;
+
+    const c = pick(pal);
+    fwBase[i3] = c.r; fwBase[i3 + 1] = c.g; fwBase[i3 + 2] = c.b;
+    fwCol[i3] = c.r; fwCol[i3 + 1] = c.g; fwCol[i3 + 2] = c.b;
+    fwLife[i] = rand(0.9, 1.9) * (type === 'willow' ? 1.45 : 1.0);
+    fwMax[i] = fwLife[i];
+    fwDrag[i] = type === 'willow' ? 0.75 : rand(1.5, 2.1);
+    fwGrav[i] = type === 'willow' ? rand(1.5, 2.1) : rand(2.2, 3.2);
+    fwTwinkle[i] = Math.random() < 0.35 ? rand(8, 16) : 0;
+  }
+  fwGeo.attributes.color.needsUpdate = true;
+}
+
+function updateFireworks(dt, time) {
+  let dirty = false;
+  for (let i = 0; i < FW_PARTICLES; i++) {
+    if (fwLife[i] <= 0) continue;
+    const i3 = i * 3;
+    fwLife[i] -= dt;
+    if (fwLife[i] <= 0) { fwPos[i3 + 1] = -999; fwCol[i3] = fwCol[i3 + 1] = fwCol[i3 + 2] = 0; dirty = true; continue; }
+    const d = Math.max(0, 1 - fwDrag[i] * dt);
+    fwVel[i3] *= d;
+    fwVel[i3 + 1] = fwVel[i3 + 1] * d - fwGrav[i] * dt;
+    fwVel[i3 + 2] *= d;
+    fwPos[i3] += fwVel[i3] * dt;
+    fwPos[i3 + 1] += fwVel[i3 + 1] * dt;
+    fwPos[i3 + 2] += fwVel[i3 + 2] * dt;
+    if (fwPos[i3 + 1] < -0.2) { fwLife[i] = 0; fwPos[i3 + 1] = -999; dirty = true; continue; }
+
+    const u = fwLife[i] / fwMax[i];
+    let fade = u < 0.35 ? u / 0.35 : 1;
+    if (fwTwinkle[i] > 0) fade *= 0.55 + 0.45 * Math.sin(time * fwTwinkle[i] + i * 1.7);
+    // hot white core early on
+    const white = u > 0.85 ? (u - 0.85) / 0.15 * 0.7 : 0;
+    fwCol[i3] = Math.min(1.4, fwBase[i3] * fade + white);
+    fwCol[i3 + 1] = Math.min(1.4, fwBase[i3 + 1] * fade + white);
+    fwCol[i3 + 2] = Math.min(1.4, fwBase[i3 + 2] * fade + white);
+    dirty = true;
+  }
+  if (dirty) {
+    fwGeo.attributes.position.needsUpdate = true;
+    fwGeo.attributes.color.needsUpdate = true;
+  }
+}
+
+// rockets
+const rockets = [];
+const rocketGeo = new THREE.SphereGeometry(0.09, 8, 6);
+const rocketMat = new THREE.MeshBasicMaterial({ color: 0xfff1c2, toneMapped: false });
+
+function launchRocket(tx, ty) {
+  const startX = tx + rand(-2.2, 2.2);
+  const grp = new THREE.Group();
+  const head = new THREE.Mesh(rocketGeo, rocketMat);
+  grp.add(head);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.8,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  }));
+  gl.scale.set(1.2, 1.2, 1);
+  grp.add(gl);
+  grp.position.set(startX, -0.2, 0);
+  scene.add(grp);
+
+  const dx = tx - startX;
+  const dy = ty + 0.2;
+  const T = rand(1.0, 1.35);                    // flight time
+  rockets.push({
+    grp, startX, tx, ty, age: 0, T,
+    vx: dx / T, vy: (dy + 0.5 * 7.5 * T * T) / T,   // gravity 7.5
+    palette: pick(['gold', 'red', 'pink', 'cyan', 'multi', 'multi']),
+    type: pick(['sphere', 'sphere', 'sphere', 'ring', 'willow']),
+    trailAcc: 0,
+  });
+  whoosh();
+}
+
+function updateRockets(dt) {
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    r.age += dt;
+    const g = 7.5;
+    r.vy -= g * dt;
+    r.grp.position.x += r.vx * dt;
+    r.grp.position.y += r.vy * dt;
+    // sparkly trail
+    r.trailAcc += dt;
+    while (r.trailAcc > 0.02) {
+      r.trailAcc -= 0.02;
+      const k = fwCursor;
+      fwCursor = (fwCursor + 1) % FW_PARTICLES;
+      const k3 = k * 3;
+      fwPos[k3] = r.grp.position.x + rand(-0.06, 0.06);
+      fwPos[k3 + 1] = r.grp.position.y - 0.1;
+      fwPos[k3 + 2] = r.grp.position.z;
+      fwVel[k3] = rand(-0.4, 0.4) - r.vx * 0.1;
+      fwVel[k3 + 1] = rand(-1.6, -0.3);
+      fwVel[k3 + 2] = rand(-0.3, 0.3);
+      fwBase[k3] = 1.0; fwBase[k3 + 1] = 0.82; fwBase[k3 + 2] = 0.55;
+      fwCol[k3] = 1.0; fwCol[k3 + 1] = 0.82; fwCol[k3 + 2] = 0.55;
+      fwLife[k] = rand(0.25, 0.5);
+      fwMax[k] = fwLife[k];
+      fwDrag[k] = 1.5;
+      fwGrav[k] = 1.0;
+      fwTwinkle[k] = 0;
+      fwGeo.attributes.color.needsUpdate = true;
+    }
+    if (r.age >= r.T || r.vy < -1.5) {
+      const p = r.grp.position;
+      const count = r.type === 'willow' ? 150 : (r.type === 'ring' ? 150 : rand(130, 200)) | 0;
+      spawnBurst(p.x, p.y, p.z, r.palette, count, r.type);
+      // secondary mini-bursts for a fuller shape
+      if (r.type === 'sphere' && Math.random() < 0.6) {
+        spawnBurst(p.x + rand(-1, 1), p.y + rand(-0.7, 0.7), p.z, r.palette, 60, 'sphere');
+      }
+      burstSound(0.6 + Math.min(0.5, r.age * 0.3));
+      scene.remove(r.grp);
+      r.grp.children.forEach((c) => { if (c.material) c.material.dispose(); });
+      rockets.splice(i, 1);
+    }
+  }
+}
+
+/* ============================================================
+   Audio — gong, firework pops & whoosh, quiet pad
+   ============================================================ */
+let audioCtx = null;
+let master = null;
+let padStarted = false;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+    master = audioCtx.createGain();
+    master.gain.value = 0.85;
+    master.connect(audioCtx.destination);
+    startPad();
+    makeNoise();
+  }
+  if (audioCtx.state === 'suspended') { try { audioCtx.resume().catch(() => {}); } catch { /* ignore */ } }
+  return audioCtx;
+}
+
+let noiseBuf = null;
+function makeNoise() {
+  const ctx = audioCtx;
+  noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.8), ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+
+function noiseHit(start, dur, freq, q, vol, type = 'bandpass') {
+  const ctx = ensureAudio();
+  if (!ctx || !noiseBuf) return;
+  const t0 = ctx.currentTime + start;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter();
+  f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t0, Math.random() * 0.4, dur + 0.05);
+}
+
+function tone(freq, start, dur, vol, type = 'sine', slideTo = null) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(master);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+
+function whoosh() {
+  const ctx = ensureAudio();
+  if (!ctx || !noiseBuf) return;
+  const t0 = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass'; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(500, t0);
+  f.frequency.exponentialRampToValueAtTime(2600, t0 + 0.9);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.15);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
+  src.connect(f).connect(g).connect(master);
+  src.start(t0, 0, 1.05);
+}
+
+function burstSound(strength = 1) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  // sharp crack + low thump + sparkle tail
+  noiseHit(0, 0.18, 1500, 0.6, 0.28 * strength, 'bandpass');
+  tone(150, 0, 0.45, 0.22 * strength, 'sine', 42);
+  noiseHit(0.06, 0.9, 5200, 0.5, 0.06 * strength, 'highpass');
+}
+
+function gong() {
+  const base = 82.4;
+  [[1, 0.08, 3.2], [1.5, 0.045, 2.6], [2.02, 0.035, 2.2], [2.76, 0.025, 1.7], [3.6, 0.018, 1.2]].forEach(([ratio, vol, dur], k) => {
+    tone(base * ratio, k * 0.012, dur, vol * 1.5, 'sine', base * ratio * (k === 0 ? 0.985 : 1));
+  });
+  noiseHit(0, 0.4, 1400, 0.7, 0.06, 'bandpass');
+}
+
+function startPad() {
+  if (padStarted) return;
+  padStarted = true;
+  const ctx = audioCtx;
+  const padGain = ctx.createGain();
+  padGain.gain.value = 0.0001;
+  padGain.gain.setTargetAtTime(0.026, ctx.currentTime, 2.5);
+  padGain.connect(master);
+  [110.0, 146.83, 220.0, 293.66].forEach((f, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.06 + i * 0.02;
+    const lfoG = ctx.createGain();
+    lfoG.gain.value = 0.3;
+    lfo.connect(lfoG).connect(g.gain);
+    osc.connect(g).connect(padGain);
+    osc.start(); lfo.start();
+  });
+}
+
+/* ============================================================
+   Pointer / interaction
+   ============================================================ */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const el = renderer.domElement;
+const skyPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+
+function setNdc(e) {
+  const r = el.getBoundingClientRect();
+  ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+}
+
+function hitsFu(e) {
+  setNdc(e);
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.intersectObject(fuMesh, false).length > 0;
+}
+
+function skyPoint(e) {
+  setNdc(e);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(skyPlane, hit)) return null;
+  const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(44 / 2));
+  const halfW = halfH * camera.aspect;
+  hit.x = clamp(hit.x, -halfW + 0.6, halfW - 0.6);
+  hit.y = clamp(hit.y, -0.6, halfH - 0.6);
+  return hit;
+}
+
+let downX = 0, downY = 0, downT = 0;
+el.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  downX = e.clientX; downY = e.clientY; downT = performance.now();
+});
+el.addEventListener('pointermove', (e) => {
+  fuHover = hitsFu(e);
+  el.style.cursor = fuHover ? 'pointer' : 'crosshair';
+});
+el.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+  if (performance.now() - downT > 650) return;
+  ensureAudio();
+  if (hitsFu(e)) { toggleFu(); return; }
+  const p = skyPoint(e);
+  if (p) launchRocket(p.x, p.y);
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    ensureAudio();
+    launchRocket(rand(-5, 5), rand(3.5, 8));
+  }
+});
+
+/* ============================================================
+   Animation loop
+   ============================================================ */
+const clock = new THREE.Clock();
+let t = 0;
+let autoTimer = 1.6;
+let lastHover = false;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+
+  // ---- automatic fireworks ----
+  autoTimer -= dt;
+  if (autoTimer <= 0) {
+    autoTimer = rand(1.7, 3.1);
+    const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(44 / 2));
+    const halfW = halfH * camera.aspect;
+    launchRocket(rand(-halfW * 0.62, halfW * 0.62), rand(halfH * 0.15, halfH * 0.78));
+  }
+
+  // ---- 福 sign: sway + flip spring ----
+  if (fuHover && !lastHover) fuSwingVel += rand(-1.5, 1.5);
+  lastHover = fuHover;
+
+  fuSwingVel += (-9 * fuSwing - 1.6 * fuSwingVel) * dt;
+  fuSwing += fuSwingVel * dt;
+  fuPivot.rotation.z = Math.sin(t * 0.8) * 0.035 + fuSwing;
+  fuPivot.rotation.x = Math.cos(t * 0.6) * 0.025;
+
+  fuFlipVel += (-22 * (fuFlip - fuFlipTarget) - 4.2 * fuFlipVel) * dt;
+  fuFlip += fuFlipVel * dt;
+  fuMesh.rotation.z = fuFlip;
+
+  fuFlash *= Math.exp(-dt * 2.2);
+  const fPulse = 0.5 + 0.5 * Math.sin(t * 1.8);
+  fuGlow.material.opacity = 0.38 + 0.1 * fPulse + fuHover * 0.14 + fuFlash * 0.45;
+  fuGlow.scale.setScalar(7.2 + 0.5 * fPulse + fuFlash * 3.0);
+  fuMat.color.setScalar(1 + fuFlash * 0.25 + fuHover * 0.08);
+  fuLight.intensity = 14 + 3 * fPulse + fuFlash * 30;
+  fuMesh.scale.setScalar(1 + fuFlash * 0.06);
+
+  // ---- fireworks & rockets ----
+  updateRockets(dt);
+  updateFireworks(dt, t);
+
+  // ---- sky ----
+  stars.rotation.y = t * 0.004;
+  stars.material.opacity = 0.76 + 0.1 * Math.sin(t * 0.8);
+
+  renderer.render(scene, camera);
+}
+
+ensureAudio();
+animate();
+</script>
+</body>
+</html>
