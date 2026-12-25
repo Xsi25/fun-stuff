@@ -396,6 +396,29 @@ const shutterTex = makeTexture(128, 256, (ctx, w, h) => {
   }
 });
 
+// warm lit back wall of an open shop interior, with shelves & wares suggested
+const interiorTex = makeTexture(256, 256, (ctx, w, h) => {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#ffe3ae');
+  g.addColorStop(0.45, '#ffbe6e');
+  g.addColorStop(1, '#b5672a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  for (let i = 1; i <= 3; i++) {
+    ctx.fillStyle = 'rgba(60, 28, 10, 0.4)';
+    ctx.fillRect(0, i * h / 4 - 3, w, 6);
+    for (let k = 0; k < 14; k++) {
+      const x = 12 + Math.random() * (w - 24);
+      const y = i * h / 4 - 9 - Math.random() * 5;
+      ctx.fillStyle = ['rgba(90,40,15,0.55)', 'rgba(255,245,210,0.55)', 'rgba(150,30,20,0.55)'][k % 3];
+      ctx.beginPath(); ctx.arc(x, y, 4 + Math.random() * 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const rg = ctx.createRadialGradient(w / 2, h * 0.4, 8, w / 2, h * 0.4, w * 0.62);
+  rg.addColorStop(0, 'rgba(255,250,220,0.5)');
+  rg.addColorStop(1, 'rgba(255,250,220,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+});
+
 /* ============================================================
    Renderer / scene / camera
    ============================================================ */
@@ -642,6 +665,211 @@ streetLight3.position.set(0, 3.4, -7.8);
 scene.add(streetLight3);
 
 /* ============================================================
+   Market stalls for the open-fronted shops (jewellery table, food cart)
+   ============================================================ */
+const bambooMat = new THREE.MeshStandardMaterial({ color: 0xd2b274, roughness: 0.75 });
+const bambooDarkMat = new THREE.MeshStandardMaterial({ color: 0xa9854a, roughness: 0.8 });
+const redClothMat = new THREE.MeshStandardMaterial({ color: 0x9e1c1a, roughness: 0.85 });
+const goldShiny = new THREE.MeshStandardMaterial({ color: 0xffcf4d, metalness: 1.0, roughness: 0.2, emissive: 0x6b4300, emissiveIntensity: 0.5 });
+const jadeMat = new THREE.MeshStandardMaterial({ color: 0x3fc98f, roughness: 0.25, metalness: 0.1, emissive: 0x0c4a2c, emissiveIntensity: 0.5 });
+const pearlMat = new THREE.MeshStandardMaterial({ color: 0xf3efe2, roughness: 0.2, metalness: 0.2, emissive: 0x555044, emissiveIntensity: 0.4 });
+const ironMat = new THREE.MeshStandardMaterial({ color: 0x2f2c33, roughness: 0.5, metalness: 0.6 });
+const velvetMat = new THREE.MeshStandardMaterial({ color: 0x3a1622, roughness: 0.95 });
+const glazedMat = new THREE.MeshStandardMaterial({ color: 0x6a4a34, roughness: 0.3, metalness: 0.2 });
+
+const ringGeo = new THREE.TorusGeometry(0.05, 0.016, 8, 14);
+const beadGeo = new THREE.SphereGeometry(0.042, 10, 8);
+const trayGeo = new THREE.BoxGeometry(0.42, 0.035, 0.52);
+
+function makeJewelryTable(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  scene.add(g);
+  const TW = 0.82, TL = 1.6;   // table depth (x) × length (z)
+
+  const top = new THREE.Mesh(new THREE.BoxGeometry(TW, 0.07, TL), woodMat);
+  top.position.y = 0.78; g.add(top);
+  const clothTop = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.04, 0.025, TL + 0.04), redClothMat);
+  clothTop.position.y = 0.825; g.add(clothTop);
+  // red cloth drapes on the two ends and the street side
+  for (const sx of [-1, 1]) {
+    const drape = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.52, TL + 0.04), redClothMat);
+    drape.position.set(sx * (TW / 2 + 0.015), 0.57, 0); g.add(drape);
+  }
+  for (const sz of [-1, 1]) {
+    const drape = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.04, 0.52, 0.035), redClothMat);
+    drape.position.set(0, 0.57, sz * (TL / 2 + 0.015)); g.add(drape);
+  }
+  // legs
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.07), darkWoodMat);
+    leg.position.set(sx * (TW / 2 - 0.08), 0.39, sz * (TL / 2 - 0.09));
+    g.add(leg);
+  }
+  // two velvet trays with gold rims
+  for (const sz of [-1, 1]) {
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.56), goldMat);
+    rim.position.set(0.02, 0.845, sz * 0.4); g.add(rim);
+    const tray = new THREE.Mesh(trayGeo, velvetMat);
+    tray.position.set(0.02, 0.86, sz * 0.4); g.add(tray);
+  }
+  // rings, necklaces and jade / pearl beads
+  for (let k = 0; k < 22; k++) {
+    const sz = k < 11 ? -1 : 1;
+    const kind = k % 3;
+    const item = new THREE.Mesh(kind === 0 ? beadGeo : ringGeo, kind === 0 ? (k % 2 ? jadeMat : pearlMat) : goldShiny);
+    item.position.set(rand(-0.12, 0.16), 0.9 + (kind === 0 ? 0 : 0.016), sz * 0.4 + rand(-0.2, 0.2));
+    if (kind === 0) item.scale.setScalar(rand(0.75, 1.3));
+    else { item.rotation.x = Math.PI / 2; item.rotation.z = rand(0, 3.14); }
+    g.add(item);
+  }
+  // little counter lamp
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.07, 0.16, 8), goldMat);
+  lampBase.position.set(0.14, 0.92, TL * 0.43); g.add(lampBase);
+  const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: 0xffc86a, transparent: true, opacity: 0.8,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  }));
+  lampGlow.position.set(0.14, 1.1, TL * 0.43); lampGlow.scale.set(1.15, 1.15, 1); g.add(lampGlow);
+  return g;
+}
+
+// steam emitters are filled in by makeFoodCart and animated in the main loop
+const steamEmitters = [];
+const cartLamps = [];
+
+function makeFoodCart(x, z, side) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  scene.add(g);
+
+  // cart body + counter
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.82, 1.45), woodMat);
+  body.position.y = 0.73; g.add(body);
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 1.6), darkWoodMat);
+  counter.position.y = 1.18; g.add(counter);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.1, 1.5), goldMat);
+  trim.position.y = 1.12; g.add(trim);
+
+  // wheels
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 18), darkWoodMat);
+    wheel.position.set(sx * 0.44, 0.24, sz * 0.45); wheel.rotation.y = Math.PI / 2; g.add(wheel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 8), goldMat);
+    hub.position.copy(wheel.position); hub.rotation.z = Math.PI / 2; g.add(hub);
+  }
+
+  // bamboo steamer stacks
+  const stackSpec = [[-0.36, 3], [0.06, 2]];
+  for (const [zz, n] of stackSpec) {
+    for (let k = 0; k < n; k++) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.115, 18), k % 2 ? bambooDarkMat : bambooMat);
+      st.position.set(0, 1.285 + k * 0.125, zz); g.add(st);
+    }
+    const lidY = 1.285 + (n - 1) * 0.125 + 0.06;
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.26, 0.07, 18), bambooDarkMat);
+    lid.position.set(0, lidY + 0.04, zz); g.add(lid);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), goldMat);
+    knob.position.set(0, lidY + 0.1, zz); g.add(knob);
+    steamEmitters.push({ x: x, y: lidY + 0.12, z: z + zz, t: rand(0, 0.2) });
+  }
+
+  // soup pot with lid
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.26, 18), ironMat);
+  pot.position.set(0, 1.35, 0.52); g.add(pot);
+  const potLid = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.035, 18), darkWoodMat);
+  potLid.position.set(0, 1.49, 0.52); g.add(potLid);
+  const potKnob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), darkWoodMat);
+  potKnob.position.set(0, 1.53, 0.52); g.add(potKnob);
+  steamEmitters.push({ x: x, y: 1.55, z: z + 0.52, t: rand(0, 0.2) });
+
+  // jars & stacked bowls at the other end
+  for (let k = 0; k < 2; k++) {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.2, 12), k ? glazedMat : bambooDarkMat);
+    jar.position.set(0.1, 1.32, -0.62 - k * 0.14); g.add(jar);
+  }
+  for (let k = 0; k < 3; k++) {
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11 - k * 0.012, 0.07, 0.055, 14), pearlMat);
+    bowl.position.set(-0.16, 1.25 + k * 0.055, 0.5); g.add(bowl);
+  }
+
+  // canopy on two poles over the cart, tilted toward the street
+  for (const sz of [-1, 1]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.25, 6), darkWoodMat);
+    pole.position.set(0, 1.125, sz * 0.74); g.add(pole);
+  }
+  const canopyTex = awningTexture('#c73a2a', '#f3e2c0');
+  const canopy = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 0.04, 1.72),
+    new THREE.MeshStandardMaterial({ map: canopyTex, roughness: 0.85, side: THREE.DoubleSide })
+  );
+  canopy.position.set(0, 2.28, 0);
+  canopy.rotation.z = -side * 0.12;
+  g.add(canopy);
+  const valance = new THREE.Mesh(
+    new THREE.BoxGeometry(0.04, 0.16, 1.72),
+    new THREE.MeshStandardMaterial({ map: canopyTex, roughness: 0.85, side: THREE.DoubleSide })
+  );
+  valance.position.set(-side * 0.51, 2.16, 0);
+  g.add(valance);
+
+  // warm lamp glow under the canopy
+  const lamp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: 0xffb45a, transparent: true, opacity: 0.5,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+  }));
+  lamp.position.set(0, 2.05, 0.1); lamp.scale.set(2.2, 2.2, 1); g.add(lamp);
+  cartLamps.push(lamp);
+  return g;
+}
+
+// rising steam particles (food carts)
+const STEAM_N = 90;
+const steamPos = new Float32Array(STEAM_N * 3).fill(-999);
+const steamVel = new Float32Array(STEAM_N * 3);
+const steamLife = new Float32Array(STEAM_N);
+let steamCursor = 0;
+const steamGeo = new THREE.BufferGeometry();
+steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPos, 3));
+const steamPoints = new THREE.Points(steamGeo, new THREE.PointsMaterial({
+  size: 0.5, map: softDotTex, transparent: true, opacity: 0.34, depthWrite: false,
+  color: 0xfff1de, blending: THREE.NormalBlending, toneMapped: false, sizeAttenuation: true,
+}));
+steamPoints.frustumCulled = false;
+scene.add(steamPoints);
+
+function updateSteam(dt) {
+  for (const e of steamEmitters) {
+    e.t -= dt;
+    if (e.t <= 0) {
+      e.t = rand(0.1, 0.2);
+      const i = steamCursor;
+      steamCursor = (steamCursor + 1) % STEAM_N;
+      const i3 = i * 3;
+      steamPos[i3] = e.x + rand(-0.12, 0.12);
+      steamPos[i3 + 1] = e.y;
+      steamPos[i3 + 2] = e.z + rand(-0.12, 0.12);
+      steamVel[i3] = rand(-0.12, 0.12);
+      steamVel[i3 + 1] = rand(0.45, 0.8);
+      steamVel[i3 + 2] = rand(-0.12, 0.12);
+      steamLife[i] = rand(1.1, 1.9);
+    }
+  }
+  for (let i = 0; i < STEAM_N; i++) {
+    if (steamLife[i] <= 0) continue;
+    const i3 = i * 3;
+    steamLife[i] -= dt;
+    if (steamLife[i] <= 0) { steamPos[i3 + 1] = -999; continue; }
+    steamVel[i3 + 1] += 0.12 * dt;
+    steamPos[i3] += (steamVel[i3] + Math.sin(steamLife[i] * 5 + i) * 0.18) * dt;
+    steamPos[i3 + 1] += steamVel[i3 + 1] * dt;
+    steamPos[i3 + 2] += steamVel[i3 + 2] * dt;
+  }
+  steamGeo.attributes.position.needsUpdate = true;
+}
+
+
+/* ============================================================
    Shops along both sides of the street — deliberately varied
    (heights, wall colours, roofs, fronts, awnings; only a few signs)
    ============================================================ */
@@ -658,6 +886,7 @@ const shopConfigs = {
   left: [
     // open timber shop with an orange awning, balcony above, tall yellow sign
     { w: 4.3, h: 6.3, wall: 'timber', roof: 'tile', front: 'open', awning: ['#e8641c', '#f3d9a8'],
+      stall: 'food', stallZ: -1.35,
       upper: 2, upperGlow: 'warm', balcony: true,
       sign: { type: 'vertical', text: '\u91D1\u9F8D\u9152\u5BB6', style: 'gold', y: 4.0, z: -1.9 }, // 金龍酒家
       lanterns: 0 },
@@ -666,6 +895,7 @@ const shopConfigs = {
       sign: { type: 'board', text: '\u8336', style: 'wood' }, lanterns: 1 }, // 茶
     // cream noodle shop with a red striped awning and wide open front
     { w: 5.0, h: 3.9, wall: 'cream', roof: 'tile', front: 'open', awning: ['#c73a2a', '#f3e2c0'],
+      stall: 'food', stallZ: 0.2,
       upper: 0, sign: { type: 'board', text: '\u9EBA', style: 'red' }, lanterns: 2 }, // 麵
     // grey brick two-storey with shutters and a half-drawn roller shutter
     { w: 4.5, h: 5.9, wall: 'grey', roof: 'flat', front: 'shutter', awning: null,
@@ -674,6 +904,7 @@ const shopConfigs = {
   right: [
     // bright white shop with a big glowing window and a white/green tall sign
     { w: 4.2, h: 6.0, wall: 'white', roof: 'flat', front: 'open', awning: null,
+      stall: 'jewelry', stallZ: -1.6,
       upper: 3, upperGlow: 'warm', balcony: false,
       sign: { type: 'vertical', text: '\u540C\u767C\u672C\u9928', style: 'white', y: 3.85, z: -2.0 }, // 同發本館
       lanterns: 0 },
@@ -682,6 +913,7 @@ const shopConfigs = {
       upper: 0, sign: { type: 'board', text: '\u9903\u5B50', style: 'wood' }, lanterns: 1 }, // 餃子
     // teal two-storey with balcony, open front, no sign
     { w: 5.0, h: 6.2, wall: 'teal', roof: 'tile', front: 'open', awning: null,
+      stall: 'jewelry', stallZ: -0.2,
       upper: 2, upperGlow: 'warm', balcony: true, sign: null, lanterns: 2 },
     // red single storey, half-shuttered, small board sign
     { w: 4.7, h: 4.3, wall: 'red', roof: 'tile', front: 'shutter', awning: null, upper: 0,
@@ -712,9 +944,79 @@ function buildShop(side, zCenter, idx, cfg) {
   const faceRot = side < 0 ? Math.PI / 2 : -Math.PI / 2;   // plane rotation to face the street
 
   // ---- walls ----
-  const body = new THREE.Mesh(new THREE.BoxGeometry(depth, h, w), wallMats[cfg.wall]);
-  body.position.set(cx, h / 2, zCenter);
+  const openBay = cfg.front === 'open';
+  const GF_H = 2.95;   // ceiling height of the open ground floor
+  const body = new THREE.Mesh(new THREE.BoxGeometry(depth, h - (openBay ? GF_H : 0), w), wallMats[cfg.wall]);
+  body.position.set(cx, openBay ? GF_H + (h - GF_H) / 2 : h / 2, zCenter);
   grp.add(body);
+
+  if (openBay) {
+    // open first floor: side walls, back wall, floor, ceiling, timber posts + lintel
+    const sideW = new THREE.Mesh(new THREE.BoxGeometry(depth, GF_H, 0.2), wallMats[cfg.wall]);
+    sideW.position.set(cx, GF_H / 2, zCenter - w / 2 + 0.1);
+    grp.add(sideW);
+    const sideE = new THREE.Mesh(new THREE.BoxGeometry(depth, GF_H, 0.2), wallMats[cfg.wall]);
+    sideE.position.set(cx, GF_H / 2, zCenter + w / 2 - 0.1);
+    grp.add(sideE);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, GF_H, w), wallMats[cfg.wall]);
+    backWall.position.set(cx + side * (depth / 2 - 0.1), GF_H / 2, zCenter);
+    grp.add(backWall);
+    const inFloor = new THREE.Mesh(new THREE.BoxGeometry(depth - 0.25, 0.06, w - 0.24), woodMat);
+    inFloor.position.set(cx, 0.05, zCenter);
+    grp.add(inFloor);
+    const ceilGlow = new THREE.Mesh(new THREE.PlaneGeometry(depth - 0.45, w - 0.5),
+      new THREE.MeshBasicMaterial({ color: 0xffc47a, toneMapped: true }));
+    ceilGlow.rotation.x = Math.PI / 2;
+    ceilGlow.position.set(cx, GF_H - 0.03, zCenter);
+    grp.add(ceilGlow);
+    // timber posts at the two front corners + lintel beam
+    for (const zs of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, GF_H, 0.24), woodMat);
+      post.position.set(frontX - side * 0.12, GF_H / 2, zCenter + zs * (w / 2 - 0.14));
+      grp.add(post);
+    }
+    const lintelBeam = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, w), darkWoodMat);
+    lintelBeam.position.set(frontX - side * 0.1, GF_H - 0.17, zCenter);
+    grp.add(lintelBeam);
+    // glowing back wall seen through the opening
+    const backPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.46, GF_H - 0.34),
+      new THREE.MeshBasicMaterial({ map: interiorTex, toneMapped: true })
+    );
+    backPanel.position.set(side * (STREET_HALF + depth - 0.22), GF_H / 2 + 0.02, zCenter);
+    backPanel.rotation.y = faceRot;
+    grp.add(backPanel);
+    // shelf planks with wares along the back wall
+    for (let k = 0; k < 2; k++) {
+      const sy = 1.02 + k * 0.66;
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.055, w * 0.72), darkWoodMat);
+      plank.position.set(side * (STREET_HALF + depth - 0.52), sy, zCenter);
+      grp.add(plank);
+      const n = Math.max(4, Math.floor(w * 1.5));
+      for (let i = 0; i < n; i++) {
+        const zz = zCenter + (i / (n - 1) - 0.5) * w * 0.64;
+        let item;
+        if (cfg.stall === 'jewelry') {
+          item = new THREE.Mesh(beadGeo, i % 2 ? goldShiny : jadeMat);
+          item.position.set(side * (STREET_HALF + depth - 0.52), sy + 0.08, zz);
+        } else {
+          item = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.2, 8), i % 2 ? bambooMat : glazedMat);
+          item.position.set(side * (STREET_HALF + depth - 0.52), sy + 0.13, zz);
+        }
+        item.scale.setScalar(rand(0.8, 1.25));
+        grp.add(item);
+      }
+    }
+    // warm light spilling out of the open bay
+    const bayLight = new THREE.PointLight(0xffb066, 9, 8, 2);
+    bayLight.position.set(frontX - side * 0.7, 2.25, zCenter);
+    grp.add(bayLight);
+    // the stall out on the street edge
+    const stallX = frontX - side * 0.62;
+    const stallZ = zCenter + (cfg.stallZ ?? 0);
+    if (cfg.stall === 'jewelry') makeJewelryTable(stallX, stallZ);
+    else makeFoodCart(stallX, stallZ, side);
+  }
 
   // small stone step in front of every shop
   const step = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, w * 0.96), stoneMat);
@@ -779,27 +1081,7 @@ function buildShop(side, zCenter, idx, cfg) {
     }
   };
 
-  if (cfg.front === 'open') {
-    // wide glowing shop window + warm doorway
-    const doorW = 0.98, doorH = 2.02;
-    const winW = Math.min(w * 0.46, 2.05), winH = 1.5, winY = 1.62;
-    const doorZ = zCenter + w * 0.27;
-    const winZ = zCenter - w * 0.13;
-    addPlane(warmWindow, winW, winH, winY, winZ);
-    // panelled stall under the window
-    const stall = new THREE.Mesh(new THREE.BoxGeometry(0.14, winY - winH / 2, winW + 0.2), woodMat);
-    stall.position.set(frontX - side * 0.05, (winY - winH / 2) / 2, winZ);
-    grp.add(stall);
-    addFrame(winW, winH, winY, winZ);
-    addPlane(warmDoor, doorW, doorH, doorH / 2 + 0.1, doorZ);
-    addFrame(doorW, doorH, doorH / 2 + 0.1, doorZ);
-    // a few warm goods boxes on the stall
-    for (let k = 0; k < 3; k++) {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.34), k % 2 ? redPillarMat : goldMat);
-      box.position.set(frontX - side * 0.2, 0.88, winZ - winW * 0.3 + k * winW * 0.3);
-      grp.add(box);
-    }
-  } else if (cfg.front === 'wood') {
+  if (cfg.front === 'wood') {
     // traditional timber front: panel + door + one lattice window
     const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, w * 0.94), woodMat);
     panel.position.set(frontX - side * 0.06, 0.5, zCenter);
@@ -811,7 +1093,7 @@ function buildShop(side, zCenter, idx, cfg) {
     const winW = Math.min(w * 0.27, 1.3), winH = 1.3, winZ = zCenter - w * 0.22;
     addPlane(warmWindow, winW, winH, 1.78, winZ);
     addFrame(winW, winH, 1.78, winZ);
-  } else {
+  } else if (cfg.front === 'shutter') {
     // roller shutter pulled halfway down over a still-glowing interior
     const shW = Math.min(w * 0.56, 2.5), shZ = zCenter - w * 0.13;
     addPlane(warmWindow, shW, 1.72, 0.5 + 0.86, shZ, 0.015);   // glow behind
@@ -931,11 +1213,16 @@ function buildShop(side, zCenter, idx, cfg) {
       const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 2.22, 0.06), darkWoodMat);
       back.position.set(sx, sy, sz - 0.035);
       grp.add(back);
-      // bracket arms to the wall
+      // bracket arms: from the wall to the back of the sign board (never in front of the text)
+      const armLen = Math.abs(sx - frontX) - 0.36;
+      const armX = (sx - side * 0.36 + frontX) / 2;
       for (const yy of [sy + 0.85, sy - 0.85]) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sx - frontX) + 0.1, 0.06, 0.06), darkWoodMat);
-        arm.position.set((sx + frontX) / 2, yy, sz - 0.02);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen, 0.06, 0.06), darkWoodMat);
+        arm.position.set(armX, yy, sz - 0.11);
         grp.add(arm);
+        const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.14), darkWoodMat);
+        cleat.position.set(sx - side * 0.34, yy, sz - 0.06);
+        grp.add(cleat);
       }
     }
   }
@@ -1687,6 +1974,12 @@ function animate() {
   }
   dustGeo.attributes.position.needsUpdate = true;
   dust.material.opacity = 0.42 + 0.1 * Math.sin(t * 0.9);
+
+  // ---- steam from the food carts ----
+  updateSteam(dt);
+  for (let i = 0; i < cartLamps.length; i++) {
+    cartLamps[i].material.opacity = 0.44 + 0.1 * Math.sin(t * 5.3 + i * 1.7);
+  }
 
   // ---- fireworks & sparkles ----
   updateRockets(dt);
