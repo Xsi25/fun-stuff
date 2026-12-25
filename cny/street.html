@@ -1694,7 +1694,7 @@ function updateRockets(dt) {
 }
 
 /* ============================================================
-   Audio — pad, bells, gong, firework pops & whoosh
+   Audio — festive melody loop, bells, gong, firework pops & whoosh
    ============================================================ */
 let audioCtx = null;
 let master = null;
@@ -1709,8 +1709,11 @@ function ensureAudio() {
     master.gain.value = 0.85;
     master.connect(audioCtx.destination);
     makeNoise();
+    initMusic();
+    audioCtx.onstatechange = () => { if (audioCtx.state === 'running') startMusic(); };
   }
   if (audioCtx.state === 'suspended') { try { audioCtx.resume().catch(() => {}); } catch { /* ignore */ } }
+  if (audioCtx.state === 'running') startMusic();
   return audioCtx;
 }
 
@@ -1720,6 +1723,253 @@ function makeNoise() {
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
+
+/* ---------- background loop: a festive melody in E♭ major ---------- */
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const TUNE_BEAT = 0.535;            // ~112 bpm
+const TUNE_LOOP = 64 * TUNE_BEAT;   // 16 bars of 4/4 (~34 s)
+const MUSIC_VOL = 0.85;
+
+// [midi note, beats] — 16 bars, E♭ major with pentatonic flavour
+const MELODY = [
+  // bars 1-4
+  [75, .5], [75, .5], [77, .5], [75, .5], [72, 1], [75, 1],
+  [77, .5], [79, .5], [77, .5], [75, .5], [72, 1.5], [67, .5],
+  [70, .5], [72, .5], [75, .5], [77, .5], [79, 1], [77, 1],
+  [75, .5], [72, .5], [70, .5], [67, .5], [75, 2],
+  // bars 5-8
+  [82, .5], [82, .5], [84, .5], [82, .5], [79, 1], [82, 1],
+  [82, .5], [79, .5], [77, .5], [79, .5], [82, 1], [79, 1],
+  [75, .5], [77, .5], [79, .5], [77, .5], [75, 1], [72, 1],
+  [70, .5], [72, .5], [75, .5], [72, .5], [75, 2],
+  // bars 9-12
+  [75, .5], [75, .5], [77, .5], [79, .5], [82, 1], [79, 1],
+  [77, .5], [79, .5], [82, .5], [79, .5], [77, 1], [75, 1],
+  [72, .5], [75, .5], [77, .5], [79, .5], [77, 1], [75, 1],
+  [72, .5], [70, .5], [72, .5], [75, .5], [77, 2],
+  // bars 13-16
+  [79, .5], [79, .5], [82, .5], [79, .5], [75, 1], [79, 1],
+  [77, .5], [79, .5], [77, .5], [75, .5], [72, 1], [75, 1],
+  [70, .5], [72, .5], [75, .5], [77, .5], [79, 1], [77, 1],
+  [75, 1], [72, 1], [75, 2],
+];
+const BAR_CHORDS = ['Eb', 'Eb', 'Bb', 'Eb', 'Ab', 'Bb', 'Eb', 'Eb', 'Eb', 'Bb', 'Bb', 'Eb', 'Ab', 'Bb', 'Eb', 'Eb'];
+const CHORD_VOICING = { Eb: [51, 58, 63], Ab: [56, 60, 63], Bb: [58, 62, 65] };
+const BASS_ROOT = { Eb: 39, Ab: 44, Bb: 46 };
+
+let musicGain = null;
+let musicBus = null;
+let musicSend = null;
+let musicStarted = false;
+let musicNext = 0;
+let musicEnd = 0;
+let musicTimer = null;
+let tuneNodes = [];
+
+function initMusic() {
+  const ctx = audioCtx;
+  musicGain = ctx.createGain();
+  musicGain.gain.value = MUSIC_VOL;
+  musicGain.connect(master);
+  musicBus = ctx.createGain();
+  musicBus.gain.value = 1;
+  musicBus.connect(musicGain);
+  // gentle echo so the plucked melody has some air around it
+  const delay = ctx.createDelay(1.0);
+  delay.delayTime.value = 0.3;
+  const fb = ctx.createGain();
+  fb.gain.value = 0.22;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.2;
+  delay.connect(fb);
+  fb.connect(delay);
+  delay.connect(wet);
+  wet.connect(musicGain);
+  musicSend = delay;
+}
+
+function track(osc, end) { tuneNodes.push({ osc, end }); }
+
+// plucked string (guzheng-ish): triangle fundamental + short sine partials
+function pluck(midi, t0, beats, vol) {
+  const ctx = audioCtx;
+  const f = mtof(midi);
+  const len = Math.max(beats * TUNE_BEAT, 0.12) + 0.45;
+  const partials = [
+    [1, 1, 1, 'triangle'],
+    [2.0, 0.34, 0.62, 'sine'],
+    [3.0, 0.13, 0.4, 'sine'],
+    [4.02, 0.05, 0.26, 'sine'],
+  ];
+  for (const [ratio, amp, dl, type] of partials) {
+    const end = t0 + len * dl;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = f * ratio;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol * amp, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(g);
+    g.connect(musicBus);
+    g.connect(musicSend);
+    osc.start(t0);
+    osc.stop(end + 0.05);
+    track(osc, end);
+  }
+}
+
+function bassNote(midi, t0, beats, vol) {
+  const ctx = audioCtx;
+  const f = mtof(midi);
+  const dur = Math.max(0.35, beats * TUNE_BEAT * 0.95);
+  for (const [ratio, amp, type] of [[1, 1, 'triangle'], [2, 0.22, 'sine']]) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = f * ratio;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol * amp, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(musicBus);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+    track(osc, t0 + dur);
+  }
+}
+
+function noiseThrough(t0, dur, freq, q, vol, type, dest) {
+  const ctx = audioCtx;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  src.start(t0, Math.random() * 0.3, dur + 0.05);
+}
+
+// soft festive drum "dong"
+function drumDong(t0, vol) {
+  const ctx = audioCtx;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(135, t0);
+  osc.frequency.exponentialRampToValueAtTime(46, t0 + 0.2);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+  osc.connect(g);
+  g.connect(musicBus);
+  osc.start(t0);
+  osc.stop(t0 + 0.35);
+  track(osc, t0 + 0.3);
+  noiseThrough(t0, 0.07, 220, 0.7, vol * 0.35, 'lowpass', musicBus);
+}
+
+// woodblock "tok"
+function woodblock(t0, vol) {
+  const ctx = audioCtx;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(900, t0);
+  osc.frequency.exponentialRampToValueAtTime(680, t0 + 0.05);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  osc.connect(g);
+  g.connect(musicBus);
+  osc.start(t0);
+  osc.stop(t0 + 0.12);
+  track(osc, t0 + 0.09);
+  noiseThrough(t0, 0.04, 1900, 1.2, vol * 0.5, 'bandpass', musicBus);
+}
+
+function shaker(t0, vol) { noiseThrough(t0, 0.055, 6500, 0.8, vol, 'highpass', musicBus); }
+
+function scheduleTune(t0) {
+  const now = audioCtx.currentTime;
+  tuneNodes = tuneNodes.filter((n) => n.end > now - 0.3);
+
+  // melody
+  let beat = 0;
+  for (const [midi, beats] of MELODY) {
+    pluck(midi, t0 + beat * TUNE_BEAT, beats, beats >= 1 ? 0.055 : 0.048);
+    beat += beats;
+  }
+  // per-bar accompaniment: bass, plucked chords, drum / woodblock / shaker
+  BAR_CHORDS.forEach((name, bar) => {
+    const b0 = t0 + bar * 4 * TUNE_BEAT;
+    const root = BASS_ROOT[name];
+    bassNote(root, b0, 1.8, 0.07);
+    bassNote(root + (bar % 2 ? 7 : 12), b0 + 2.5 * TUNE_BEAT, 1.2, 0.038);
+    const voic = CHORD_VOICING[name];
+    voic.forEach((m, i) => pluck(m, b0 + i * 0.045, 0.9, 0.016));
+    voic.slice(0, 2).forEach((m, i) => pluck(m, b0 + 2 * TUNE_BEAT + i * 0.04, 0.8, 0.011));
+
+    drumDong(b0, 0.08);
+    drumDong(b0 + 2.5 * TUNE_BEAT, 0.055);
+    woodblock(b0 + 1 * TUNE_BEAT, 0.048);
+    woodblock(b0 + 3 * TUNE_BEAT, 0.052);
+    shaker(b0 + 0.5 * TUNE_BEAT, 0.015);
+    shaker(b0 + 1.5 * TUNE_BEAT, 0.015);
+    shaker(b0 + 3.5 * TUNE_BEAT, 0.015);
+  });
+}
+
+function stopTuneNodes(now) {
+  for (const n of tuneNodes) {
+    if (n.end > now) { try { n.osc.stop(now + 0.03); } catch { /* already stopped */ } }
+  }
+  tuneNodes = [];
+}
+
+function musicTick() {
+  clearTimeout(musicTimer);
+  musicTimer = null;
+  if (!musicStarted || !audioCtx || audioCtx.state !== 'running') return;
+  const now = audioCtx.currentTime;
+
+  // next loop already queued and there's time to spare -> just re-arm the timer
+  if (musicNext === 0 && musicEnd - now > 2.2) {
+    musicTimer = setTimeout(musicTick, (musicEnd - now - 2.0) * 1000);
+    return;
+  }
+
+  // nothing queued yet, or we fell behind (timers throttled in a hidden tab)
+  if (musicEnd === 0 || musicEnd < now - 0.15) {
+    if (musicEnd !== 0) stopTuneNodes(now);
+    musicNext = now + 0.12;
+    musicEnd = 0;
+  }
+
+  const startAt = musicNext !== 0 ? musicNext : Math.max(musicEnd, now + 0.02);
+  scheduleTune(startAt);
+  musicEnd = startAt + TUNE_LOOP;
+  musicNext = 0;
+  musicTimer = setTimeout(musicTick, Math.max(250, (musicEnd - audioCtx.currentTime - 2.0) * 1000));
+}
+
+function startMusic() {
+  if (!audioCtx || musicStarted || audioCtx.state !== 'running') return;
+  musicStarted = true;
+  musicEnd = 0;
+  musicNext = 0;
+  musicTick();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && musicStarted && audioCtx) musicTick();
+});
 
 function tone(freq, start, dur, vol, type = 'sine', slideTo = null) {
   const ctx = ensureAudio();

@@ -74,4 +74,14 @@ A combined main card plus three single-theme concept demos live in [`cny/`](./cn
 
 All three use the same conventions as the Christmas card: single HTML file, Three.js r169 from CDN, Web Audio synth (gongs/bells/pops; the street card has no background drone, the other two keep a quiet pad), starts audio on first gesture, and a "← All themes" link back to `cny/index.html`.
 
+### Street card music
+
+The combined street card plays a quiet looping festive tune inspired by the reference track (from ~0:10): 16 bars in **E♭ major** (the reference's key) with a pentatonic-flavoured melody, at ~112 BPM (~34 s per loop). It is synthesised with Web Audio and no background drone:
+
+- **Lead**: plucked string timbre (triangle fundamental + short sine partials), echo send
+- **Bass & chords**: plucked bass on beats 1 and 3, small plucked chord voicings per bar (progression E♭ – E♭ – B♭ – E♭ / A♭ – B♭ – E♭…)
+- **Percussion**: soft festive drum "dong", woodblock "tok" on beats 2 & 4, faint offbeat shaker
+- Starts on first gesture (or immediately if autoplay is allowed), loops seamlessly, recovers if the tab was hidden; click sounds (bells, gong, firework pops) layer on top
+- To edit: `MELODY`, `BAR_CHORDS`, `TUNE_BEAT` in the audio section of `cny/street.html`
+
 > Note: 2026 is the Year of the Horse — the Dragon theme uses the dragon as a classic Lunar New Year symbol rather than the zodiac animal, easy to swap if you'd prefer a horse.
